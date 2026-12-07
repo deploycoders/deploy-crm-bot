@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bot, ChevronRight } from "lucide-react";
+import { Bell, Bot, ChevronRight, Moon, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
@@ -12,6 +13,7 @@ const SIDEBAR_STORAGE_KEY = "crm_sidebar_collapsed";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -55,12 +57,12 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#171719] p-4 text-center">
-        <div className="size-11 rounded-xl border border-[#343438] bg-[#1E1E21] grid place-items-center">
-          <Bot className="w-5 h-5 text-[#34D399] animate-pulse" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
+        <div className="size-11 rounded-xl border border-line bg-panel grid place-items-center">
+          <Bot className="w-5 h-5 text-primary animate-pulse" />
         </div>
-        <p className="mt-4 text-sm font-medium text-[#F4F4F5]">SalesBot CRM</p>
-        <p className="mt-1 text-xs text-[#A1A1AA]">Cargando espacio de trabajo...</p>
+        <p className="mt-4 text-sm font-medium text-on-surface">SalesBot CRM</p>
+        <p className="mt-1 text-xs text-on-surface-variant">Cargando espacio de trabajo...</p>
       </div>
     );
   }
@@ -92,7 +94,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <GlobalNotifications />
-      <div className="min-h-screen bg-[#171719] text-[#F4F4F5]">
+      <div className="min-h-screen bg-background text-on-surface">
         {/* Sidebar colapsable */}
         <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
 
@@ -105,31 +107,35 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           {/* Header móvil compacto */}
           <header
             data-mobile-header
-            className={`md:hidden sticky top-0 z-40 h-14 bg-[#171719]/95 backdrop-blur-md border-b border-[#27272A] px-4 items-center justify-between [.chat-active-mobile_&]:hidden ${
+            className={`md:hidden sticky top-0 z-40 h-14 bg-background/95 backdrop-blur-md border-b border-line px-4 items-center justify-between [.chat-active-mobile_&]:hidden ${
               isChatPage ? "hidden" : "flex"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-lg bg-[#1E1E21] border border-[#343438] flex items-center justify-center text-[#34D399] shrink-0">
+              <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-primary shrink-0">
                 <Bot className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="font-semibold text-sm text-[#F4F4F5] truncate leading-tight">
+                <p className="font-semibold text-sm text-on-surface truncate leading-tight">
                   {sectionTitle}
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] truncate leading-tight mt-0.5">
+                <p className="text-[11px] text-on-surface-variant truncate leading-tight mt-0.5">
                   {orgName}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#1E1E21] border border-[#343438] text-[11px] text-[#A1A1AA]">
-                <span className="size-1.5 rounded-full bg-[#34D399]" />
-                WhatsApp
-              </span>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+              >
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
               <div
-                className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-[#F4F4F5] font-semibold text-xs"
+                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs"
                 title={user?.name || "Usuario"}
               >
                 {userInitial}
@@ -139,34 +145,45 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
           {/* Barra superior fija minimalista para escritorio */}
           <header
-            className={`hidden md:flex fixed top-0 right-0 h-14 bg-[#171719]/90 backdrop-blur-md border-b border-[#27272A] z-40 items-center justify-between px-6 transition-[left] duration-200 ${
+            className={`hidden md:flex fixed top-0 right-0 h-14 bg-background/90 backdrop-blur-md border-b border-line z-40 items-center justify-between px-6 transition-[left] duration-200 ${
               sidebarCollapsed ? "left-[68px]" : "left-[240px]"
             }`}
           >
             {/* Breadcrumb compacto */}
             <nav aria-label="Ruta actual" className="flex items-center gap-1.5 text-xs min-w-0">
-              <span className="text-[#A1A1AA] truncate max-w-[220px]">{orgName}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[#52525B] shrink-0" />
-              <span className="text-[#F4F4F5] font-medium truncate">{sectionTitle}</span>
+              <span className="text-on-surface-variant truncate max-w-[220px]">{orgName}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-outline shrink-0" />
+              <span className="text-on-surface font-medium truncate">{sectionTitle}</span>
             </nav>
 
             {/* Controles derechos compactos */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1E21] border border-[#2E2E32] text-xs text-[#A1A1AA]">
-                <span className="size-1.5 rounded-full bg-[#34D399]" />
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-panel border border-line text-xs text-on-surface-variant">
+                <span className="size-1.5 rounded-full bg-primary" />
                 <span>WhatsApp conectado</span>
               </div>
+
+              {/* Botón de Modo Claro / Oscuro */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                className="size-8 rounded-[10px] bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+              >
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
 
               <button
                 type="button"
                 title="Notificaciones"
-                className="size-8 rounded-[10px] bg-[#1E1E21] border border-[#2E2E32] flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:border-[#343438] transition-colors"
+                className="size-8 rounded-[10px] bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
               >
                 <Bell className="w-4 h-4" />
               </button>
 
               <div
-                className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-[#F4F4F5] font-semibold text-xs"
+                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs"
                 title={user?.name || "Usuario"}
               >
                 {userInitial}
@@ -176,7 +193,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
           {/* Área de contenido */}
           <main
-            className={`relative bg-[#171719] ${
+            className={`relative bg-background ${
               isChatPage
                 ? "pt-0 md:pt-14 pb-0 md:pb-0 h-[100dvh] md:h-screen overflow-hidden"
                 : "pt-0 md:pt-14 pb-20 md:pb-8 min-h-screen"

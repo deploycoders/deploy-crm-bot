@@ -2,8 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── MODO CLARO (Por defecto en :root) ──────────────────────────────────────── */
 :root {
+  color-scheme: light;
+  --c-bg: 247 247 248;            /* #F7F7F8 fondo principal limpio */
+  --c-sidebar: 255 255 255;       /* #FFFFFF barra lateral */
+  --c-panel: 255 255 255;         /* #FFFFFF tarjetas/paneles */
+  --c-elevated: 244 244 245;      /* #F4F4F5 controles / superficies secundarias */
+  --c-hover: 235 235 239;         /* #EBEBEF hover sutil */
+  --c-border: 228 228 231;        /* #E4E4E7 bordes sutiles */
+  --c-border-strong: 212 212 216; /* #D4D4D8 bordes inputs */
+
+  --c-text: 24 24 27;             /* #18181B texto principal */
+  --c-text-secondary: 82 82 91;   /* #52525B texto secundario */
+  --c-text-muted: 113 113 122;    /* #71717A texto atenuado */
+
+  --c-accent: 16 185 129;         /* #10B981 esmeralda accesible en claro */
+  --c-accent-hover: 5 150 105;    /* #059669 hover esmeralda */
+  --c-accent-fg: 255 255 255;     /* #FFFFFF texto sobre acento */
+
+  --c-active-nav-bg: 24 24 27;    /* #18181B ítem activo en sidebar claro */
+  --c-active-nav-fg: 250 250 250; /* #FAFAFA texto ítem activo */
+
+  --c-amber: 217 119 6;           /* #D97706 ámbar accesible en claro */
+  --c-error: 220 38 38;           /* #DC2626 rojo tenue accesible */
+  --c-error-bg: 254 226 226;      /* #FEE2E2 fondo error claro */
+}
+
+/* ── MODO OSCURO GRAFITO CÁLIDO (.dark) ─────────────────────────────────────── */
+.dark {
   color-scheme: dark;
+  --c-bg: 23 23 25;               /* #171719 fondo principal grafito */
+  --c-sidebar: 18 18 20;          /* #121214 barra lateral */
+  --c-panel: 30 30 33;            /* #1E1E21 paneles */
+  --c-elevated: 35 35 38;         /* #232326 controles elevados */
+  --c-hover: 44 44 48;            /* #2C2C30 hover sutil */
+  --c-border: 46 46 50;           /* #2E2E32 bordes sutiles */
+  --c-border-strong: 52 52 56;    /* #343438 bordes inputs */
+
+  --c-text: 244 244 245;          /* #F4F4F5 texto principal */
+  --c-text-secondary: 161 161 170;/* #A1A1AA texto secundario */
+  --c-text-muted: 113 113 122;    /* #71717A texto atenuado */
+
+  --c-accent: 52 211 153;         /* #34D399 verde esmeralda */
+  --c-accent-hover: 45 212 168;   /* #2DD4A8 hover esmeralda */
+  --c-accent-fg: 9 25 18;         /* #091912 texto sobre acento */
+
+  --c-active-nav-bg: 244 244 245; /* #F4F4F5 ítem activo alto contraste */
+  --c-active-nav-fg: 23 23 25;    /* #171719 texto ítem activo */
+
+  --c-amber: 251 191 36;          /* #FBBF24 ámbar suave */
+  --c-error: 248 113 113;         /* #F87171 rojo tenue */
+  --c-error-bg: 127 29 29;        /* #7F1D1D fondo error oscuro */
 }
 
 * {
@@ -12,9 +62,48 @@
 
 body {
   min-height: 100vh;
-  background-color: #171719;
-  color: #F4F4F5;
+  background-color: rgb(var(--c-bg));
+  color: rgb(var(--c-text));
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Armonización automática de utilidades heredadas en Modo Claro (para vistas legadas) */
+html:not(.dark) .text-white:not(.bg-primary):not(.bg-emerald-500):not(.bg-emerald-600):not(.bg-rose-500):not(.bg-sky-500):not(.bg-active-nav) {
+  color: rgb(var(--c-text));
+}
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200 {
+  color: rgb(var(--c-text));
+}
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-slate-400 {
+  color: rgb(var(--c-text-secondary));
+}
+html:not(.dark) .bg-black\/40,
+html:not(.dark) .bg-black\/30,
+html:not(.dark) .bg-black\/20 {
+  background-color: rgb(var(--c-elevated));
+}
+html:not(.dark) .border-white\/10,
+html:not(.dark) .border-white\/5 {
+  border-color: rgb(var(--c-border));
+}
+html:not(.dark) .text-emerald-300,
+html:not(.dark) .text-emerald-400 {
+  color: #047857;
+}
+html:not(.dark) .text-amber-200,
+html:not(.dark) .text-amber-300 {
+  color: #B45309;
+}
+html:not(.dark) .text-rose-300,
+html:not(.dark) .text-rose-400 {
+  color: #B91C1C;
+}
+html:not(.dark) .text-sky-300,
+html:not(.dark) .text-sky-400 {
+  color: #0369A1;
 }
 
 .material-symbols-outlined {
@@ -41,11 +130,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.2);
+  background: rgba(113, 113, 122, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.38);
+  background: rgba(113, 113, 122, 0.48);
 }
 
 button,

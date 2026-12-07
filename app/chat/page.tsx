@@ -1496,7 +1496,7 @@ export default function ChatPage() {
                         type="button"
                         onClick={() => handleSendTemplate("seguimiento_comercial")}
                         disabled={sending}
-                        className="px-2.5 py-1 rounded-lg bg-amber-400 text-[#003824] hover:bg-amber-300 font-bold text-[11px] transition disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-lg bg-amber-400 text-on-primary hover:bg-amber-300 font-bold text-[11px] transition disabled:opacity-50"
                       >
                         Enviar Plantilla Meta
                       </button>

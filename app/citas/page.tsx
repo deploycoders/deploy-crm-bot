@@ -431,13 +431,13 @@ export default function CitasPage() {
   const hasActiveFilters = searchQuery.trim().length > 0 || dateFilter !== "all";
 
   return (
-    <div className="min-h-screen bg-[#171719] text-[#F4F4F5] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background text-on-surface px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Encabezado de página */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F4F5]">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
                 Agenda y citas
               </h1>
 
@@ -446,13 +446,13 @@ export default function CitasPage() {
                 onClick={() => setShowSettingsDrawer(true)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
                   googleSynced
-                    ? "bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25 hover:bg-[#34D399]/15"
-                    : "bg-[#232326] text-[#A1A1AA] border-[#343438] hover:text-[#F4F4F5]"
+                    ? "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15"
+                    : "bg-surface-container text-on-surface-variant border-surface-container-highest hover:text-on-surface"
                 }`}
               >
                 <span
                   className={`size-1.5 rounded-full ${
-                    googleSynced ? "bg-[#34D399]" : "bg-[#71717A]"
+                    googleSynced ? "bg-primary" : "bg-[#71717A]"
                   }`}
                 />
                 <span>
@@ -461,7 +461,7 @@ export default function CitasPage() {
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#A1A1AA]">
+            <p className="text-xs sm:text-sm text-on-surface-variant">
               Gestiona disponibilidad, confirmaciones y sincronización con Google Calendar.
             </p>
           </div>
@@ -474,7 +474,7 @@ export default function CitasPage() {
               disabled={refreshing}
               title="Actualizar agenda"
               aria-label="Actualizar agenda"
-              className="size-9 rounded-[10px] border border-[#343438] bg-[#1E1E21] hover:bg-[#232326] text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center transition-colors disabled:opacity-40"
+              className="size-9 rounded-[10px] border border-surface-container-highest bg-panel hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors disabled:opacity-40"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
             </button>
@@ -484,7 +484,7 @@ export default function CitasPage() {
               onClick={() => setShowSettingsDrawer(true)}
               title="Configurar Google Calendar y horarios"
               aria-label="Configurar Google Calendar y horarios"
-              className="size-9 rounded-[10px] border border-[#343438] bg-[#1E1E21] hover:bg-[#232326] text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center transition-colors"
+              className="size-9 rounded-[10px] border border-surface-container-highest bg-panel hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -492,7 +492,7 @@ export default function CitasPage() {
             <button
               type="button"
               onClick={() => openNewAppointmentModal()}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[10px] bg-[#34D399] hover:bg-[#2DD4A8] text-[#091912] text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[10px] bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Nueva cita</span>
@@ -511,9 +511,9 @@ export default function CitasPage() {
 
         {/* Estado discreto si falta conectar Google Calendar */}
         {!loading && !googleSynced && !loadError && (
-          <div className="rounded-xl border border-[#2E2E32] bg-[#1E1E21] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-[#A1A1AA]">
-              <Calendar className="w-4 h-4 text-[#71717A] shrink-0" />
+          <div className="rounded-xl border border-line bg-panel px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-on-surface-variant">
+              <Calendar className="w-4 h-4 text-outline shrink-0" />
               <span>
                 Google Calendar aún no está conectado. Las citas funcionan en la agenda interna del CRM.
               </span>
@@ -521,7 +521,7 @@ export default function CitasPage() {
             <button
               type="button"
               onClick={() => setShowSettingsDrawer(true)}
-              className="text-xs font-medium text-[#34D399] hover:text-[#2DD4A8] transition-colors self-start sm:self-auto shrink-0"
+              className="text-xs font-medium text-primary hover:text-primary-container transition-colors self-start sm:self-auto shrink-0"
             >
               Conectar calendario
             </button>
@@ -530,7 +530,7 @@ export default function CitasPage() {
 
         {/* Banner de error */}
         {loadError && (
-          <div className="rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-[#FCA5A5]">
+          <div className="rounded-xl border border-error/25 bg-error/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-error">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{loadError}</span>
@@ -548,7 +548,7 @@ export default function CitasPage() {
         {/* Barra de controles limpia */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
           {/* Segmentos */}
-          <div className="inline-flex items-center rounded-[11px] border border-[#2E2E32] bg-[#1E1E21] p-1 overflow-x-auto max-w-full">
+          <div className="inline-flex items-center rounded-[11px] border border-line bg-panel p-1 overflow-x-auto max-w-full">
             {segments.map((item) => {
               const active = segment === item.id;
               return (
@@ -558,14 +558,14 @@ export default function CitasPage() {
                   onClick={() => setSegment(item.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? "bg-[#2C2C30] text-[#F4F4F5]"
-                      : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                      ? "bg-surface-container-high text-on-surface"
+                      : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   <span>{item.label}</span>
                   <span
                     className={`text-[11px] tabular-nums ${
-                      active ? "text-[#34D399]" : "text-[#71717A]"
+                      active ? "text-primary" : "text-outline"
                     }`}
                   >
                     {item.count}
@@ -579,13 +579,13 @@ export default function CitasPage() {
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             {/* Buscador */}
             <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar nombre o teléfono..."
-                className="w-full h-9 rounded-[10px] border border-[#2E2E32] bg-[#1E1E21] pl-8 pr-3 text-xs text-[#F4F4F5] placeholder:text-[#71717A] outline-none focus:border-[#34D399] transition-colors"
+                className="w-full h-9 rounded-[10px] border border-line bg-panel pl-8 pr-3 text-xs text-on-surface placeholder:text-outline outline-none focus:border-primary transition-colors"
               />
             </div>
 
@@ -594,7 +594,7 @@ export default function CitasPage() {
               aria-label="Filtrar por fecha"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as DateFilterValue)}
-              className="h-9 rounded-[10px] border border-[#2E2E32] bg-[#1E1E21] px-3 text-xs text-[#E4E4E7] outline-none focus:border-[#34D399] transition-colors"
+              className="h-9 rounded-[10px] border border-line bg-panel px-3 text-xs text-on-surface outline-none focus:border-primary transition-colors"
             >
               <option value="all">Todas las fechas</option>
               <option value="today">Hoy</option>
@@ -603,14 +603,14 @@ export default function CitasPage() {
             </select>
 
             {/* Selector de vista Lista / Calendario */}
-            <div className="inline-flex items-center rounded-[10px] border border-[#2E2E32] bg-[#1E1E21] p-0.5 shrink-0">
+            <div className="inline-flex items-center rounded-[10px] border border-line bg-panel p-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
                 className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
                   viewMode === "list"
-                    ? "bg-[#2C2C30] text-[#F4F4F5]"
-                    : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                    ? "bg-surface-container-high text-on-surface"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -621,8 +621,8 @@ export default function CitasPage() {
                 onClick={() => setViewMode("calendar")}
                 className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
                   viewMode === "calendar"
-                    ? "bg-[#2C2C30] text-[#F4F4F5]"
-                    : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                    ? "bg-surface-container-high text-on-surface"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5" />
@@ -638,23 +638,23 @@ export default function CitasPage() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-[74px] rounded-xl border border-[#2E2E32] bg-[#1E1E21] animate-pulse"
+                className="h-[74px] rounded-xl border border-line bg-panel animate-pulse"
               />
             ))}
           </div>
         ) : viewMode === "list" ? (
           filteredAppointments.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#343438] bg-[#1E1E21]/50 py-16 px-4 text-center space-y-3">
-              <div className="size-10 rounded-xl bg-[#232326] border border-[#343438] flex items-center justify-center mx-auto text-[#71717A]">
+            <div className="rounded-xl border border-dashed border-surface-container-highest bg-panel/60 py-16 px-4 text-center space-y-3">
+              <div className="size-10 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center mx-auto text-outline">
                 <Calendar className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium text-[#F4F4F5]">
+                <p className="text-sm font-medium text-on-surface">
                   {hasActiveFilters
                     ? "No encontramos citas con esos filtros"
                     : "No hay citas en esta vista"}
                 </p>
-                <p className="text-xs text-[#A1A1AA] max-w-md mx-auto">
+                <p className="text-xs text-on-surface-variant max-w-md mx-auto">
                   {hasActiveFilters
                     ? "Prueba ajustando el término de búsqueda o ampliando el rango de fechas."
                     : "Las citas agendadas por el bot en WhatsApp o creadas manualmente aparecerán aquí en tiempo real."}
@@ -668,7 +668,7 @@ export default function CitasPage() {
                       setSearchQuery("");
                       setDateFilter("all");
                     }}
-                    className="px-3.5 py-2 rounded-[10px] border border-[#343438] bg-[#232326] hover:bg-[#2C2C30] text-xs font-medium text-[#F4F4F5] transition-colors"
+                    className="px-3.5 py-2 rounded-[10px] border border-surface-container-highest bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface transition-colors"
                   >
                     Limpiar filtros
                   </button>
@@ -676,7 +676,7 @@ export default function CitasPage() {
                   <button
                     type="button"
                     onClick={() => openNewAppointmentModal()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#34D399] hover:bg-[#2DD4A8] text-[#091912] text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Nueva cita</span>

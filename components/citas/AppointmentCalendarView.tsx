@@ -133,21 +133,21 @@ export function AppointmentCalendarView({
   return (
     <div className="space-y-4">
       {/* Barra superior del calendario */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#2E2E32] bg-[#1E1E21] px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3">
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-[10px] border border-[#343438] bg-[#171719] p-0.5">
+          <div className="inline-flex items-center rounded-[10px] border border-surface-container-highest bg-background p-0.5">
             <button
               type="button"
               onClick={() => handleNavigate(-1)}
               aria-label="Periodo anterior"
-              className="size-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition-colors"
+              className="size-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={handleToday}
-              className="px-2.5 h-7 rounded-lg text-xs font-medium text-[#E4E4E7] hover:bg-[#232326] transition-colors"
+              className="px-2.5 h-7 rounded-lg text-xs font-medium text-on-surface hover:bg-surface-container transition-colors"
             >
               Hoy
             </button>
@@ -155,23 +155,23 @@ export function AppointmentCalendarView({
               type="button"
               onClick={() => handleNavigate(1)}
               aria-label="Siguiente periodo"
-              className="size-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition-colors"
+              className="size-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          <h2 className="text-sm font-semibold text-[#F4F4F5] capitalize ml-1">{headerLabel}</h2>
+          <h2 className="text-sm font-semibold text-on-surface capitalize ml-1">{headerLabel}</h2>
         </div>
 
-        <div className="inline-flex items-center rounded-[10px] border border-[#343438] bg-[#171719] p-0.5 self-start sm:self-auto">
+        <div className="inline-flex items-center rounded-[10px] border border-surface-container-highest bg-background p-0.5 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setScale("week")}
             className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
               scale === "week"
-                ? "bg-[#2C2C30] text-[#F4F4F5]"
-                : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                ? "bg-surface-container-high text-on-surface"
+                : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
             Semana
@@ -181,8 +181,8 @@ export function AppointmentCalendarView({
             onClick={() => setScale("month")}
             className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
               scale === "month"
-                ? "bg-[#2C2C30] text-[#F4F4F5]"
-                : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                ? "bg-surface-container-high text-on-surface"
+                : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
             Mes
@@ -203,21 +203,21 @@ export function AppointmentCalendarView({
             return (
               <div
                 key={key}
-                className={`rounded-xl border bg-[#1E1E21] p-3 flex flex-col min-h-[260px] ${
-                  isToday ? "border-[#34D399]/40" : "border-[#2E2E32]"
+                className={`rounded-xl border bg-panel p-3 flex flex-col min-h-[260px] ${
+                  isToday ? "border-primary/40" : "border-line"
                 }`}
               >
                 {/* Encabezado de columna */}
-                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#27272A]">
+                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-line">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] uppercase font-medium text-[#71717A]">
+                    <span className="text-[11px] uppercase font-medium text-outline">
                       {weekdayName}
                     </span>
                     <span
                       className={`size-6 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums ${
                         isToday
-                          ? "bg-[#34D399] text-[#091912]"
-                          : "text-[#F4F4F5]"
+                          ? "bg-primary text-on-primary"
+                          : "text-on-surface"
                       }`}
                     >
                       {day.getDate()}
@@ -225,7 +225,7 @@ export function AppointmentCalendarView({
                   </div>
 
                   {daySlots.length > 0 && (
-                    <span className="text-[10px] text-[#34D399] font-medium">
+                    <span className="text-[10px] text-primary font-medium">
                       {daySlots.length} libres
                     </span>
                   )}
@@ -257,14 +257,14 @@ export function AppointmentCalendarView({
                   {/* Disponibilidad sutil clickable */}
                   {daySlots.length > 0 && (
                     <div className="pt-1.5 space-y-1">
-                      <p className="text-[10px] font-medium text-[#71717A]">Horarios libres</p>
+                      <p className="text-[10px] font-medium text-outline">Horarios libres</p>
                       <div className="flex flex-wrap gap-1">
                         {daySlots.slice(0, 4).map((slot) => (
                           <button
                             key={slot.startIso}
                             type="button"
                             onClick={() => onSelectSlotToBook(slot)}
-                            className="px-1.5 py-0.5 rounded-md text-[10px] font-medium text-[#A1A1AA] hover:text-[#091912] bg-[#171719] hover:bg-[#34D399] border border-[#2E2E32] hover:border-[#34D399] transition-colors tabular-nums"
+                            className="px-1.5 py-0.5 rounded-md text-[10px] font-medium text-on-surface-variant hover:text-on-primary bg-background hover:bg-primary border border-line hover:border-primary transition-colors tabular-nums"
                             title={`Agendar el ${slot.dayLabel} a las ${slot.time12h}`}
                           >
                             {slot.time12h}
@@ -277,7 +277,7 @@ export function AppointmentCalendarView({
                               setSelectedDayKey(key);
                               setScale("month");
                             }}
-                            className="px-1.5 py-0.5 rounded-md text-[10px] text-[#71717A] hover:text-[#F4F4F5]"
+                            className="px-1.5 py-0.5 rounded-md text-[10px] text-outline hover:text-on-surface"
                           >
                             +{daySlots.length - 4}
                           </button>
@@ -287,7 +287,7 @@ export function AppointmentCalendarView({
                   )}
 
                   {dayAppts.length === 0 && daySlots.length === 0 && (
-                    <p className="text-[11px] text-[#52525B] pt-4 text-center">Sin agenda</p>
+                    <p className="text-[11px] text-outline pt-4 text-center">Sin agenda</p>
                   )}
                 </div>
               </div>
@@ -299,12 +299,12 @@ export function AppointmentCalendarView({
       {/* VISTA MENSUAL + PANEL LATERAL DEL DÍA SELECCIONADO */}
       {scale === "month" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 rounded-xl border border-[#2E2E32] bg-[#1E1E21] p-4">
+          <div className="lg:col-span-2 rounded-xl border border-line bg-panel p-4">
             <div className="grid grid-cols-7 gap-1.5 mb-2">
               {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => (
                 <div
                   key={d}
-                  className="text-center text-[11px] font-medium text-[#71717A] py-1"
+                  className="text-center text-[11px] font-medium text-outline py-1"
                 >
                   {d}
                 </div>
@@ -327,22 +327,22 @@ export function AppointmentCalendarView({
                     onClick={() => setSelectedDayKey(key)}
                     className={`min-h-[78px] rounded-[10px] border p-2 text-left flex flex-col justify-between transition-colors ${
                       isSelected
-                        ? "bg-[#232326] border-[#34D399]"
+                        ? "bg-surface-container border-primary"
                         : isToday
-                        ? "bg-[#171719] border-[#34D399]/40"
-                        : "bg-[#171719]/60 border-[#27272A] hover:border-[#343438]"
+                        ? "bg-background border-primary/40"
+                        : "bg-background/70 border-line hover:border-surface-container-highest"
                     } ${!isCurrentMonth ? "opacity-40" : ""}`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
                         className={`text-xs font-medium tabular-nums ${
-                          isToday ? "text-[#34D399] font-semibold" : "text-[#F4F4F5]"
+                          isToday ? "text-primary font-semibold" : "text-on-surface"
                         }`}
                       >
                         {day.getDate()}
                       </span>
                       {daySlots.length > 0 && (
-                        <span className="size-1.5 rounded-full bg-[#34D399]/70" title={`${daySlots.length} horarios libres`} />
+                        <span className="size-1.5 rounded-full bg-primary/70" title={`${daySlots.length} horarios libres`} />
                       )}
                     </div>
 
@@ -359,7 +359,7 @@ export function AppointmentCalendarView({
                         );
                       })}
                       {dayAppts.length > 2 && (
-                        <p className="text-[10px] text-[#A1A1AA] pl-1">+{dayAppts.length - 2} más</p>
+                        <p className="text-[10px] text-on-surface-variant pl-1">+{dayAppts.length - 2} más</p>
                       )}
                     </div>
                   </button>
@@ -369,28 +369,28 @@ export function AppointmentCalendarView({
           </div>
 
           {/* Panel detalle del día seleccionado */}
-          <div className="rounded-xl border border-[#2E2E32] bg-[#1E1E21] p-4 space-y-4">
-            <div className="border-b border-[#27272A] pb-3">
-              <p className="text-xs font-medium text-[#71717A]">Detalle del día</p>
-              <h3 className="text-sm font-semibold text-[#F4F4F5] mt-0.5">{selectedDayKey}</h3>
+          <div className="rounded-xl border border-line bg-panel p-4 space-y-4">
+            <div className="border-b border-line pb-3">
+              <p className="text-xs font-medium text-outline">Detalle del día</p>
+              <h3 className="text-sm font-semibold text-on-surface mt-0.5">{selectedDayKey}</h3>
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-xs font-medium text-[#A1A1AA]">
+              <p className="text-xs font-medium text-on-surface-variant">
                 Citas ({selectedDayAppts.length})
               </p>
               {selectedDayAppts.length === 0 ? (
-                <p className="text-xs text-[#71717A]">No hay citas registradas para este día.</p>
+                <p className="text-xs text-outline">No hay citas registradas para este día.</p>
               ) : (
                 selectedDayAppts.map((appt) => {
                   const meta = STATUS_META[appt.status];
                   return (
                     <div
                       key={appt.id}
-                      className="rounded-[10px] border border-[#2E2E32] bg-[#171719] p-3 space-y-2"
+                      className="rounded-[10px] border border-line bg-background p-3 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#34D399] tabular-nums flex items-center gap-1">
+                        <span className="text-xs font-semibold text-primary tabular-nums flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {formatAppointmentTime(appt.start_at, appt.timezone)}
                         </span>
@@ -401,8 +401,8 @@ export function AppointmentCalendarView({
                         </span>
                       </div>
                       <div>
-                        <p className="text-xs font-medium text-[#F4F4F5]">{appt.patient_name}</p>
-                        <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                        <p className="text-xs font-medium text-on-surface">{appt.patient_name}</p>
+                        <p className="text-[11px] text-on-surface-variant mt-0.5">
                           {appt.reason || appt.title}
                         </p>
                       </div>
@@ -411,14 +411,14 @@ export function AppointmentCalendarView({
                           <button
                             type="button"
                             onClick={() => onConfirm(appt.id)}
-                            className="px-2.5 py-1 rounded-lg bg-[#232326] hover:bg-[#34D399] text-[#F4F4F5] hover:text-[#091912] text-[11px] font-medium transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-primary text-on-surface hover:text-on-primary text-[11px] font-medium transition-colors"
                           >
                             Confirmar
                           </button>
                           <button
                             type="button"
                             onClick={() => onRequestCancel(appt)}
-                            className="px-2.5 py-1 rounded-lg text-[#FCA5A5] hover:bg-[#F87171]/10 text-[11px] font-medium transition-colors"
+                            className="px-2.5 py-1 rounded-lg text-error hover:bg-error/10 text-[11px] font-medium transition-colors"
                           >
                             Cancelar
                           </button>
@@ -431,8 +431,8 @@ export function AppointmentCalendarView({
             </div>
 
             {selectedDaySlots.length > 0 && (
-              <div className="space-y-2 pt-3 border-t border-[#27272A]">
-                <p className="text-xs font-medium text-[#A1A1AA]">
+              <div className="space-y-2 pt-3 border-t border-line">
+                <p className="text-xs font-medium text-on-surface-variant">
                   Horarios disponibles ({selectedDaySlots.length})
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -441,7 +441,7 @@ export function AppointmentCalendarView({
                       key={slot.startIso}
                       type="button"
                       onClick={() => onSelectSlotToBook(slot)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#171719] hover:bg-[#34D399] text-[#E4E4E7] hover:text-[#091912] border border-[#2E2E32] hover:border-[#34D399] transition-colors tabular-nums"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-background hover:bg-primary text-on-surface hover:text-on-primary border border-line hover:border-primary transition-colors tabular-nums"
                     >
                       <Plus className="w-3 h-3" />
                       <span>{slot.time12h}</span>

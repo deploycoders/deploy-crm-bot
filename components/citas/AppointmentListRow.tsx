@@ -59,36 +59,36 @@ export function AppointmentListRow({
 
   return (
     <div
-      className={`group rounded-xl border bg-[#1E1E21] hover:bg-[#222226] transition-colors px-4 py-3.5 sm:px-5 ${
-        isPending ? "border-[#3A3526]" : "border-[#2E2E32]"
+      className={`group rounded-xl border bg-panel hover:bg-surface-container/60 transition-colors px-4 py-3.5 sm:px-5 ${
+        isPending ? "border-amber-500/35" : "border-line"
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Bloque izquierdo: Avatar + Cliente + Teléfono */}
         <div className="flex items-center gap-3.5 min-w-0 lg:w-[270px] shrink-0">
-          <div className="relative size-10 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-xs font-semibold text-[#F4F4F5] shrink-0">
+          <div className="relative size-10 rounded-full bg-surface-container border border-surface-container-highest flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
             {getInitials(appointment.patient_name)}
             {appointment.is_urgent && (
               <span
                 title="Cita marcada como urgente"
-                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#F87171] ring-2 ring-[#1E1E21]"
+                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-error ring-2 ring-panel"
               />
             )}
           </div>
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-medium text-[#F4F4F5] truncate">
+              <p className="text-sm font-medium text-on-surface truncate">
                 {appointment.patient_name}
               </p>
               {appointment.is_urgent && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F87171]/15 text-[#FCA5A5] shrink-0">
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-error/15 text-error shrink-0">
                   Urgente
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#A1A1AA] flex items-center gap-1.5 mt-0.5 truncate">
-              <Phone className="w-3 h-3 text-[#71717A] shrink-0" />
+            <p className="text-xs text-on-surface-variant flex items-center gap-1.5 mt-0.5 truncate">
+              <Phone className="w-3 h-3 text-outline shrink-0" />
               <span className="font-mono text-[11px]">{appointment.patient_phone}</span>
             </p>
           </div>
@@ -97,16 +97,16 @@ export function AppointmentListRow({
         {/* Bloque central: Fecha/Hora + Motivo */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 flex-1 min-w-0">
           <div className="sm:w-[165px] shrink-0">
-            <p className="text-sm font-medium text-[#F4F4F5] capitalize leading-snug">
+            <p className="text-sm font-medium text-on-surface capitalize leading-snug">
               {dateLabel}
             </p>
-            <p className="text-xs text-[#34D399] font-medium tabular-nums mt-0.5">
+            <p className="text-xs text-primary font-medium tabular-nums mt-0.5">
               {timeLabel}
             </p>
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-[13px] text-[#E4E4E7] line-clamp-1">
+            <p className="text-xs sm:text-[13px] text-on-surface line-clamp-1">
               {appointment.reason || appointment.title}
             </p>
             <div className="flex items-center gap-3 mt-1 flex-wrap">
@@ -115,7 +115,7 @@ export function AppointmentListRow({
                   href={appointment.meet_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#A1A1AA] hover:text-[#34D399] transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant hover:text-primary transition-colors"
                 >
                   <Video className="w-3 h-3" />
                   <span>Google Meet</span>
@@ -126,12 +126,12 @@ export function AppointmentListRow({
                   href={appointment.google_event_link || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-1 text-[11px] text-[#71717A] hover:text-[#F4F4F5] transition-colors ${
+                  className={`inline-flex items-center gap-1 text-[11px] text-outline hover:text-on-surface transition-colors ${
                     !appointment.google_event_link ? "pointer-events-none" : ""
                   }`}
                   title="Sincronizada con Google Calendar"
                 >
-                  <Calendar className="w-3 h-3 text-[#34D399]" />
+                  <Calendar className="w-3 h-3 text-primary" />
                   <span>Google Calendar</span>
                   {appointment.google_event_link && <ExternalLink className="w-2.5 h-2.5" />}
                 </a>
@@ -141,7 +141,7 @@ export function AppointmentListRow({
         </div>
 
         {/* Bloque derecho: Estado + Acciones contextuales discretas */}
-        <div className="flex items-center justify-between lg:justify-end gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#27272A]">
+        <div className="flex items-center justify-between lg:justify-end gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-line">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${meta.badgeClass}`}
           >
@@ -155,7 +155,7 @@ export function AppointmentListRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onConfirm(appointment.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium bg-[#232326] hover:bg-[#34D399] text-[#F4F4F5] hover:text-[#091912] border border-[#343438] hover:border-[#34D399] transition-colors disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium bg-surface-container hover:bg-primary text-on-surface hover:text-on-primary border border-surface-container-highest hover:border-primary transition-colors disabled:opacity-40"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Confirmar</span>
@@ -167,9 +167,9 @@ export function AppointmentListRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onComplete(appointment.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium bg-[#232326] hover:bg-[#2C2C30] text-[#E4E4E7] border border-[#343438] transition-colors disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium bg-surface-container hover:bg-surface-container-high text-on-surface border border-surface-container-highest transition-colors disabled:opacity-40"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                <CheckCheck className="w-3.5 h-3.5 text-primary" />
                 <span>Atendida</span>
               </button>
             )}
@@ -180,13 +180,13 @@ export function AppointmentListRow({
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label="Más opciones"
-                className="size-8 rounded-[10px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#2A2A2E] border border-transparent hover:border-[#343438] transition-colors"
+                className="size-8 rounded-[10px] flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent hover:border-surface-container-highest transition-colors"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border border-[#343438] bg-[#1E1E21] shadow-xl p-1 z-30">
+                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border border-surface-container-highest bg-panel shadow-xl p-1 z-30">
                   {isActive && appointment.status !== "confirmed" && (
                     <button
                       type="button"
@@ -194,9 +194,9 @@ export function AppointmentListRow({
                         setMenuOpen(false);
                         onConfirm(appointment.id);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#E4E4E7] hover:bg-[#2A2A2E] text-left transition-colors"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container-high text-left transition-colors"
                     >
-                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                      <Check className="w-3.5 h-3.5 text-primary" />
                       <span>Confirmar cita</span>
                     </button>
                   )}
@@ -208,9 +208,9 @@ export function AppointmentListRow({
                         setMenuOpen(false);
                         onComplete(appointment.id);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#E4E4E7] hover:bg-[#2A2A2E] text-left transition-colors"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container-high text-left transition-colors"
                     >
-                      <CheckCheck className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                      <CheckCheck className="w-3.5 h-3.5 text-on-surface-variant" />
                       <span>Marcar atendida</span>
                     </button>
                   )}
@@ -221,23 +221,23 @@ export function AppointmentListRow({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setMenuOpen(false)}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#E4E4E7] hover:bg-[#2A2A2E] text-left transition-colors"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container-high text-left transition-colors"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                      <ExternalLink className="w-3.5 h-3.5 text-on-surface-variant" />
                       <span>Abrir en Google Calendar</span>
                     </a>
                   )}
 
                   {isActive && (
                     <>
-                      <div className="my-1 h-px bg-[#2E2E32]" />
+                      <div className="my-1 h-px bg-line" />
                       <button
                         type="button"
                         onClick={() => {
                           setMenuOpen(false);
                           onRequestCancel(appointment);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#FCA5A5] hover:bg-[#F87171]/10 text-left transition-colors"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-error hover:bg-error/10 text-left transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Cancelar cita</span>

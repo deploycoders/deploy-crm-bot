@@ -95,33 +95,43 @@ export const STATUS_META: Record<
 > = {
   confirmed: {
     label: "Confirmada",
-    dotClass: "bg-[#34D399]",
-    badgeClass: "bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25",
-    blockClass: "bg-[#34D399]/15 border-[#34D399]/35 text-[#ECFDF5]",
+    dotClass: "bg-emerald-500 dark:bg-[#34D399]",
+    badgeClass:
+      "bg-emerald-500/10 text-emerald-700 dark:text-[#34D399] border-emerald-500/25",
+    blockClass:
+      "bg-emerald-500/10 dark:bg-[#34D399]/15 border-emerald-500/30 dark:border-[#34D399]/35 text-emerald-950 dark:text-[#ECFDF5]",
   },
   scheduled: {
     label: "Pendiente",
-    dotClass: "bg-[#FBBF24]",
-    badgeClass: "bg-[#FBBF24]/10 text-[#FCD34D] border-[#FBBF24]/25",
-    blockClass: "bg-[#232326] border-[#FBBF24]/35 text-[#F4F4F5]",
+    dotClass: "bg-amber-500 dark:bg-[#FBBF24]",
+    badgeClass:
+      "bg-amber-500/10 text-amber-700 dark:text-[#FCD34D] border-amber-500/25",
+    blockClass:
+      "bg-amber-500/10 dark:bg-[#232326] border-amber-500/35 text-amber-950 dark:text-[#F4F4F5]",
   },
   rescheduled: {
     label: "Reprogramada",
-    dotClass: "bg-[#93C5FD]",
-    badgeClass: "bg-[#60A5FA]/10 text-[#93C5FD] border-[#60A5FA]/25",
-    blockClass: "bg-[#60A5FA]/10 border-[#60A5FA]/30 text-[#E0F2FE]",
+    dotClass: "bg-sky-500 dark:bg-[#93C5FD]",
+    badgeClass:
+      "bg-sky-500/10 text-sky-700 dark:text-[#93C5FD] border-sky-500/25",
+    blockClass:
+      "bg-sky-500/10 border-sky-500/30 text-sky-950 dark:text-[#E0F2FE]",
   },
   completed: {
     label: "Completada",
-    dotClass: "bg-[#A1A1AA]",
-    badgeClass: "bg-[#27272A] text-[#D4D4D8] border-[#3F3F46]",
-    blockClass: "bg-[#232326] border-[#343438] text-[#A1A1AA]",
+    dotClass: "bg-zinc-400",
+    badgeClass:
+      "bg-surface-container text-on-surface-variant border-line",
+    blockClass:
+      "bg-surface-container border-line text-on-surface-variant",
   },
   cancelled: {
     label: "Cancelada",
-    dotClass: "bg-[#F87171]",
-    badgeClass: "bg-[#F87171]/10 text-[#FCA5A5] border-[#F87171]/20",
-    blockClass: "bg-[#F87171]/10 border-[#F87171]/25 text-[#FCA5A5] line-through opacity-75",
+    dotClass: "bg-rose-500 dark:bg-[#F87171]",
+    badgeClass:
+      "bg-rose-500/10 text-rose-700 dark:text-[#FCA5A5] border-rose-500/25",
+    blockClass:
+      "bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-[#FCA5A5] line-through opacity-75",
   },
 };
 

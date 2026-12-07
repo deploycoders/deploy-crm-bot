@@ -252,7 +252,7 @@ export default function DashboardPage() {
     <div className="flex flex-col w-full p-4 sm:p-6 space-y-4 max-w-7xl mx-auto">
       {/* 1. Sub-header / Pill Badge Row (Idéntico a la imagen) */}
       <div className="flex items-center justify-between text-xs">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0d1c2d] border border-[#1c2b3c] shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line shadow-sm">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
           <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300">
             DATOS EN VIVO • DEPLOY COCKPIT
@@ -279,7 +279,7 @@ export default function DashboardPage() {
       <div className="flex items-center gap-3 pt-1">
         <Link
           href="/chat"
-          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-[#003824] hover:bg-emerald-300 font-bold text-xs sm:text-sm transition-all shadow-[0_2px_12px_rgba(78,222,163,0.25)] active:scale-95"
+          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary hover:bg-emerald-300 font-bold text-xs sm:text-sm transition-all shadow-[0_2px_12px_rgba(78,222,163,0.25)] active:scale-95"
         >
           <span className="material-symbols-outlined text-[18px]">forum</span>
           <span>Bandeja en Vivo</span>
@@ -287,7 +287,7 @@ export default function DashboardPage() {
         </Link>
 
         {/* Auto-sync Toggle Switch */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0d1c2d] border border-[#1c2b3c] text-xs font-semibold text-slate-300 shadow-sm">
+        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-panel border border-line text-xs font-semibold text-slate-300 shadow-sm">
           <span>Auto-sync</span>
           <button
             type="button"
@@ -298,8 +298,8 @@ export default function DashboardPage() {
             }`}
           >
             <span
-              className={`w-4 h-4 rounded-full bg-[#003824] shadow-sm transform transition-transform ${
-                autoSync ? "bg-[#003824]" : "bg-slate-300"
+              className={`w-4 h-4 rounded-full shadow-sm transform transition-transform ${
+                autoSync ? "bg-on-primary" : "bg-slate-300"
               }`}
             />
           </button>
@@ -309,7 +309,7 @@ export default function DashboardPage() {
       {/* 4. Grid de 4 Métricas (2x2 en mobile, 4 columnas en desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: ACTIVAS */}
-        <div className="bg-[#0d1c2d] rounded-2xl p-4 border border-[#1c2b3c]/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
               ACTIVAS
@@ -326,7 +326,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 2: POR IA */}
-        <div className="bg-[#0d1c2d] rounded-2xl p-4 border border-[#1c2b3c]/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
               POR IA
@@ -343,7 +343,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 3: ESPERA */}
-        <div className="bg-[#0d1c2d] rounded-2xl p-4 border border-[#1c2b3c]/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
               ESPERA
@@ -360,7 +360,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 4: CONTACTOS */}
-        <div className="bg-[#0d1c2d] rounded-2xl p-4 border border-[#1c2b3c]/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
               CONTACTOS
@@ -378,7 +378,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 5. Live Telemetry Strip */}
-      <div className="bg-[#0d1c2d]/90 border border-[#1c2b3c] rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-300">
+      <div className="bg-panel/90 border border-line rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-300">
         <div className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
           <span>
@@ -398,7 +398,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 6. Card de Conversaciones (Diseño Idéntico a la Referencia) */}
-      <div className="bg-[#0d1c2d] rounded-2xl border border-[#1c2b3c]/80 p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-4">
         {/* Header de Conversaciones */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -410,7 +410,7 @@ export default function DashboardPage() {
 
           <button
             onClick={() => loadData()}
-            className="w-8 h-8 rounded-lg bg-[#122131] border border-[#1c2b3c] flex items-center justify-center text-slate-300 hover:text-white hover:border-primary/40 transition active:scale-95"
+            className="w-8 h-8 rounded-lg bg-surface-container border border-line flex items-center justify-center text-slate-300 hover:text-white hover:border-primary/40 transition active:scale-95"
             title="Refrescar datos"
             type="button"
           >
@@ -428,7 +428,7 @@ export default function DashboardPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por contacto o mensaje..."
-            className="w-full pl-9 pr-3 py-2 bg-[#081625] rounded-xl text-white placeholder:text-slate-500 text-xs border border-[#1c2b3c] focus:outline-none focus:border-primary/50 transition"
+            className="w-full pl-9 pr-3 py-2 bg-surface-container rounded-xl text-white placeholder:text-slate-500 text-xs border border-line focus:outline-none focus:border-primary/50 transition"
           />
           {searchQuery && (
             <button
@@ -446,8 +446,8 @@ export default function DashboardPage() {
             onClick={() => setActiveFilter("all")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
               activeFilter === "all"
-                ? "bg-primary text-[#003824] shadow-sm"
-                : "bg-[#081625] text-slate-300 border border-[#1c2b3c] hover:border-primary/30"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
             }`}
           >
             Todos ({totalConvs})
@@ -457,8 +457,8 @@ export default function DashboardPage() {
             onClick={() => setActiveFilter("ai")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
               activeFilter === "ai"
-                ? "bg-primary text-[#003824] shadow-sm"
-                : "bg-[#081625] text-slate-300 border border-[#1c2b3c] hover:border-primary/30"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
             }`}
           >
             IA Activa ({aiCount})
@@ -468,8 +468,8 @@ export default function DashboardPage() {
             onClick={() => setActiveFilter("waiting")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
               activeFilter === "waiting"
-                ? "bg-primary text-[#003824] shadow-sm"
-                : "bg-[#081625] text-slate-300 border border-[#1c2b3c] hover:border-primary/30"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
             }`}
           >
             Pendientes ({waitingCount})
@@ -477,7 +477,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Lista de Conversaciones (Adaptable para Mobile y Desktop) */}
-        <div className="divide-y divide-[#1c2b3c]/50">
+        <div className="divide-y divide-line/60">
           {filteredConversations.length === 0 ? (
             <div className="py-8 text-center text-slate-400 text-xs">
               No se encontraron conversaciones con ese filtro
@@ -487,11 +487,11 @@ export default function DashboardPage() {
               <Link
                 key={c.id}
                 href={`/chat?id=${c.id}`}
-                className="flex items-center gap-3 py-3 px-1 rounded-xl hover:bg-[#122131]/60 transition group"
+                className="flex items-center gap-3 py-3 px-1 rounded-xl hover:bg-surface-container/60 transition group"
               >
                 {/* Cuadrado Avatar con Iniciales */}
                 <div
-                  className={`size-10 rounded-xl bg-[#081625] border border-[#1c2b3c] flex items-center justify-center text-xs font-black shrink-0 ${
+                  className={`size-10 rounded-xl bg-surface-container border border-line flex items-center justify-center text-xs font-black shrink-0 ${
                     c.avatarColor === "primary"
                       ? "text-primary border-primary/25"
                       : c.avatarColor === "secondary"
@@ -538,14 +538,14 @@ export default function DashboardPage() {
         </div>
 
         {/* Footer de Conversaciones */}
-        <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-slate-400 border-t border-[#1c2b3c]/60">
+        <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-slate-400 border-t border-line/60">
           <span>{filteredConversations.length} de {totalConvs} conversaciones activas sincronizadas</span>
           <span className="material-symbols-outlined text-[16px] text-primary">verified</span>
         </div>
       </div>
 
       {/* 7. Card: Distribución de Carga (Idéntico a la Referencia) */}
-      <div className="bg-[#0d1c2d] rounded-2xl border border-[#1c2b3c]/80 p-4 sm:p-5 shadow-sm space-y-3.5">
+      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[20px]">hub</span>
@@ -557,7 +557,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Barra de progreso de gradiente verde neón */}
-        <div className="h-2 w-full bg-[#081625] rounded-full overflow-hidden border border-[#1c2b3c]/60">
+        <div className="h-2 w-full bg-surface-container rounded-full overflow-hidden border border-line/60">
           <div
             className="h-full bg-gradient-to-r from-primary to-emerald-400 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(78,222,163,0.5)]"
             style={{ width: `${aiPercentage}%` }}
@@ -572,7 +572,7 @@ export default function DashboardPage() {
 
         {/* Grid de 2 Métricas */}
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <div className="bg-[#081625] rounded-xl p-3 border border-[#1c2b3c]/60">
+          <div className="bg-surface-container rounded-xl p-3 border border-line/60">
             <span className="text-[11px] text-slate-400 font-medium block">Tiempo Resp. IA</span>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-lg font-black text-primary">0.8s</span>
@@ -580,7 +580,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-[#081625] rounded-xl p-3 border border-[#1c2b3c]/60">
+          <div className="bg-surface-container rounded-xl p-3 border border-line/60">
             <span className="text-[11px] text-slate-400 font-medium block">Cumplimiento SLA</span>
             <div className="mt-1 flex items-center justify-between">
               <span className="text-lg font-black text-primary">100.0%</span>
@@ -591,7 +591,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 8. Card: Salud de la Infraestructura (Idéntico a la Referencia) */}
-      <div className="bg-[#0d1c2d] rounded-2xl border border-[#1c2b3c]/80 p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[20px]">sensors</span>
@@ -606,9 +606,9 @@ export default function DashboardPage() {
         {/* Servicios */}
         <div className="space-y-2 pt-1">
           {/* Servicio 1: Meta Cloud API */}
-          <div className="bg-[#081625] rounded-xl p-3 border border-[#1c2b3c]/60 flex items-center justify-between">
+          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-[#0d1c2d] border border-[#1c2b3c] flex items-center justify-center text-primary">
+              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined text-[18px]">cell_tower</span>
               </div>
               <div>
@@ -623,9 +623,9 @@ export default function DashboardPage() {
           </div>
 
           {/* Servicio 2: Supabase DB */}
-          <div className="bg-[#081625] rounded-xl p-3 border border-[#1c2b3c]/60 flex items-center justify-between">
+          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-[#0d1c2d] border border-[#1c2b3c] flex items-center justify-center text-primary">
+              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined text-[18px]">database</span>
               </div>
               <div>
@@ -640,9 +640,9 @@ export default function DashboardPage() {
           </div>
 
           {/* Servicio 3: GPT-4o Mini / Gemini AI */}
-          <div className="bg-[#081625] rounded-xl p-3 border border-[#1c2b3c]/60 flex items-center justify-between">
+          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-[#0d1c2d] border border-[#1c2b3c] flex items-center justify-center text-primary">
+              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined text-[18px]">psychology</span>
               </div>
               <div>

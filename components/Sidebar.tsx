@@ -294,27 +294,27 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   return (
     <>
       <aside
-        className={`hidden md:flex fixed left-0 top-0 h-full bg-[#121214] border-r border-[#27272A] z-50 flex-col justify-between transition-[width] duration-200 ${
+        className={`hidden md:flex fixed left-0 top-0 h-full bg-surface-container-lowest border-r border-line z-50 flex-col justify-between transition-[width] duration-200 ${
           collapsed ? "w-[68px]" : "w-[240px]"
         }`}
       >
         <div className="flex flex-col min-h-0 flex-1">
           {/* Header de Marca + Botón Colapsar */}
           <div
-            className={`h-14 flex items-center border-b border-[#27272A] shrink-0 ${
+            className={`h-14 flex items-center border-b border-line shrink-0 ${
               collapsed ? "justify-center px-2" : "justify-between px-4"
             }`}
           >
             {!collapsed && (
               <Link href="/" className="flex items-center gap-2 min-w-0 group">
-                <div className="size-7 rounded-lg bg-[#1E1E21] border border-[#343438] flex items-center justify-center text-[#34D399] shrink-0">
+                <div className="size-7 rounded-lg bg-panel border border-line flex items-center justify-center text-primary shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
-                <span className="font-semibold text-[13px] text-[#F4F4F5] tracking-tight truncate">
+                <span className="font-semibold text-[13px] text-on-surface tracking-tight truncate">
                   SalesBot CRM
                 </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#34D399]/10 text-[10px] font-medium text-[#34D399] shrink-0">
-                  <span className="size-1.5 rounded-full bg-[#34D399]" />
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-[10px] font-medium text-primary shrink-0">
+                  <span className="size-1.5 rounded-full bg-primary" />
                   LIVE
                 </span>
               </Link>
@@ -324,7 +324,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
               type="button"
               onClick={onToggleCollapse}
               title={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
-              className="size-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition-colors shrink-0"
+              className="size-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
             >
               {collapsed ? (
                 <PanelLeftOpen className="w-4 h-4" />
@@ -341,30 +341,30 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 type="button"
                 onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
                 title={activeTenant?.name || "Seleccionar organización"}
-                className={`w-full flex items-center rounded-[10px] bg-[#1E1E21] hover:bg-[#232326] border border-[#2E2E32] transition-colors text-left ${
+                className={`w-full flex items-center rounded-[10px] bg-panel hover:bg-surface-container border border-line transition-colors text-left ${
                   collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" />
+                  <Building2 className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
                   {!collapsed && (
-                    <span className="text-xs font-medium text-[#F4F4F5] truncate">
+                    <span className="text-xs font-medium text-on-surface truncate">
                       {activeTenant?.name || "Sin organización"}
                     </span>
                   )}
                 </div>
                 {!collapsed && (
-                  <ChevronsUpDown className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-outline shrink-0" />
                 )}
               </button>
 
               {isOrgDropdownOpen && (
                 <div
-                  className={`absolute top-full mt-1.5 bg-[#1E1E21] border border-[#343438] rounded-xl shadow-lg p-1.5 z-50 ${
+                  className={`absolute top-full mt-1.5 bg-panel border border-line rounded-xl shadow-lg p-1.5 z-50 ${
                     collapsed ? "left-0 w-56" : "left-0 right-0"
                   }`}
                 >
-                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#71717A] mb-1">
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-outline mb-1">
                     Organizaciones
                   </div>
                   <div className="max-h-44 overflow-y-auto space-y-0.5">
@@ -380,12 +380,12 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                           }}
                           className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${
                             isSelected
-                              ? "bg-[#2C2C30] text-[#F4F4F5] font-medium"
-                              : "text-[#A1A1AA] hover:bg-[#232326] hover:text-[#F4F4F5]"
+                              ? "bg-surface-container-high text-on-surface font-medium"
+                              : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                           }`}
                         >
                           <span className="truncate">{t.name}</span>
-                          <span className="text-[10px] capitalize text-[#71717A] ml-2 shrink-0">
+                          <span className="text-[10px] capitalize text-outline ml-2 shrink-0">
                             {t.role}
                           </span>
                         </button>
@@ -393,14 +393,14 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                     })}
                   </div>
 
-                  <div className="mt-1.5 pt-1.5 border-t border-[#2E2E32] space-y-0.5">
+                  <div className="mt-1.5 pt-1.5 border-t border-line space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setIsOrgDropdownOpen(false);
                         setShowCreateOrgModal(true);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#34D399] hover:bg-[#232326] transition font-medium"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-primary hover:bg-surface-container transition font-medium"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Nueva organización</span>
@@ -410,13 +410,13 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                       <Link
                         href="/admin/tenants"
                         onClick={() => setIsOrgDropdownOpen(false)}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-[#A1A1AA] hover:bg-[#232326] hover:text-[#F4F4F5] transition"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition"
                       >
                         <span className="flex items-center gap-2">
-                          <Shield className="w-3.5 h-3.5 text-[#34D399]" />
+                          <Shield className="w-3.5 h-3.5 text-primary" />
                           <span>Portal Master</span>
                         </span>
-                        <span className="text-[10px] font-mono text-[#71717A]">SaaS</span>
+                        <span className="text-[10px] font-mono text-outline">SaaS</span>
                       </Link>
                     )}
                   </div>
@@ -430,11 +430,11 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             {navGroups.map((group) => (
               <div key={group.title} className="space-y-1">
                 {!collapsed ? (
-                  <p className="px-2.5 text-[11px] font-medium text-[#71717A] tracking-wide">
+                  <p className="px-2.5 text-[11px] font-medium text-outline tracking-wide">
                     {group.title}
                   </p>
                 ) : (
-                  <div className="mx-2 my-1 h-px bg-[#27272A]" />
+                  <div className="mx-2 my-1 h-px bg-line" />
                 )}
 
                 <div className="space-y-0.5">
@@ -452,14 +452,14 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                             : "justify-between px-2.5 py-1.5"
                         } ${
                           active
-                            ? "bg-[#F4F4F5] text-[#171719] font-medium"
-                            : "text-[#A1A1AA] hover:bg-[#1E1E21] hover:text-[#F4F4F5]"
+                            ? "bg-active-nav text-active-nav-fg font-medium"
+                            : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              active ? "text-[#171719]" : "text-[#71717A]"
+                              active ? "text-active-nav-fg" : "text-outline"
                             }`}
                           />
                           {!collapsed && <span className="truncate">{item.label}</span>}
@@ -469,8 +469,8 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                           <span
                             className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${
                               active
-                                ? "bg-[#171719]/10 text-[#171719]"
-                                : "bg-[#232326] text-[#A1A1AA]"
+                                ? "bg-active-nav-fg/15 text-active-nav-fg"
+                                : "bg-surface-container text-on-surface-variant"
                             }`}
                           >
                             {item.badge}
@@ -486,16 +486,16 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         </div>
 
         {/* Pie del Sidebar: Handoff discreto + Perfil + Controles */}
-        <div className="p-3 border-t border-[#27272A] space-y-2.5 shrink-0">
+        <div className="p-3 border-t border-line space-y-2.5 shrink-0">
           {handoffCount > 0 && !collapsed && (
             <Link
               href="/chat"
-              className="flex items-center justify-between px-2.5 py-2 rounded-[10px] bg-amber-400/10 border border-amber-400/20 text-amber-300 hover:bg-amber-400/15 transition-colors text-xs"
+              className="flex items-center justify-between px-2.5 py-2 rounded-[10px] bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 hover:bg-amber-500/15 transition-colors text-xs"
             >
               <span className="truncate font-medium">
-                {handoffCount} {handoffCount === 1 ? "esperando asesor" : "esperando asesor"}
+                {handoffCount} esperando asesor
               </span>
-              <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
+              <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
             </Link>
           )}
 
@@ -506,15 +506,15 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-xs font-semibold text-[#F4F4F5] shrink-0">
+              <div className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
                 {userInitials}
               </div>
               {!collapsed && (
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#F4F4F5] truncate leading-tight">
+                  <p className="text-xs font-medium text-on-surface truncate leading-tight">
                     {userName}
                   </p>
-                  <p className="text-[11px] text-[#71717A] truncate leading-tight mt-0.5">
+                  <p className="text-[11px] text-outline truncate leading-tight mt-0.5">
                     {user?.email || "Usuario CRM"}
                   </p>
                 </div>
@@ -526,7 +526,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 onClick={logout}
                 type="button"
                 title="Cerrar sesión"
-                className="size-7 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#F87171] hover:bg-[#1E1E21] transition-colors shrink-0"
+                className="size-7 rounded-lg flex items-center justify-center text-outline hover:text-error hover:bg-surface-container transition-colors shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -535,14 +535,14 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
           {/* Controles secundarios de sonido / push */}
           {!collapsed && (
-            <div className="flex items-center justify-between pt-2 border-t border-[#232326] px-1 text-[11px] text-[#71717A]">
+            <div className="flex items-center justify-between pt-2 border-t border-line px-1 text-[11px] text-outline">
               <button
                 onClick={toggleSound}
                 type="button"
-                className="flex items-center gap-1.5 hover:text-[#F4F4F5] transition-colors"
+                className="flex items-center gap-1.5 hover:text-on-surface transition-colors"
               >
                 {soundEnabled ? (
-                  <Volume2 className="w-3.5 h-3.5 text-[#34D399]" />
+                  <Volume2 className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <VolumeX className="w-3.5 h-3.5" />
                 )}
@@ -555,10 +555,10 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 disabled={pushPermission === "denied"}
                 className={`flex items-center gap-1.5 transition-colors ${
                   pushNotifEnabled
-                    ? "text-[#34D399]"
+                    ? "text-primary"
                     : pushPermission === "denied"
                     ? "opacity-40 cursor-not-allowed"
-                    : "hover:text-[#F4F4F5]"
+                    : "hover:text-on-surface"
                 }`}
               >
                 {pushNotifEnabled ? (
@@ -575,14 +575,14 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
       {/* Modal Crear Organización */}
       {showCreateOrgModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-xl border border-[#343438] bg-[#1E1E21] p-5 shadow-xl">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-xl border border-line bg-panel p-5 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-[#F4F4F5]">Nueva organización</h3>
+              <h3 className="text-sm font-semibold text-on-surface">Nueva organización</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateOrgModal(false)}
-                className="text-[#A1A1AA] hover:text-[#F4F4F5]"
+                className="text-on-surface-variant hover:text-on-surface"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -590,7 +590,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
             <form onSubmit={handleCreateOrg} className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                <label className="text-xs font-medium text-on-surface-variant block mb-1.5">
                   Nombre de la organización
                 </label>
                 <input
@@ -599,12 +599,12 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                   onChange={(e) => setNewOrgName(e.target.value)}
                   placeholder="Ej: Clínica Dental Norte"
                   required
-                  className="w-full rounded-[10px] border border-[#343438] bg-[#171719] px-3 py-2 text-xs text-[#F4F4F5] placeholder:text-[#71717A] outline-none focus:border-[#34D399] transition"
+                  className="w-full rounded-[10px] border border-surface-container-highest bg-background px-3 py-2 text-xs text-on-surface placeholder:text-outline outline-none focus:border-primary transition"
                 />
               </div>
 
               {orgError && (
-                <p className="text-xs text-[#F87171] bg-[#F87171]/10 border border-[#F87171]/20 rounded-lg p-2">
+                <p className="text-xs text-error bg-error/10 border border-error/20 rounded-lg p-2">
                   {orgError}
                 </p>
               )}
@@ -613,14 +613,14 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 <button
                   type="button"
                   onClick={() => setShowCreateOrgModal(false)}
-                  className="px-3.5 py-1.5 rounded-[10px] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition"
+                  className="px-3.5 py-1.5 rounded-[10px] text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={creatingOrg || !newOrgName.trim()}
-                  className="px-4 py-1.5 rounded-[10px] text-xs font-semibold bg-[#34D399] text-[#091912] hover:bg-[#2DD4A8] transition disabled:opacity-40"
+                  className="px-4 py-1.5 rounded-[10px] text-xs font-semibold bg-primary text-on-primary hover:bg-primary-container transition disabled:opacity-40"
                 >
                   {creatingOrg ? "Creando..." : "Crear"}
                 </button>

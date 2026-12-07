@@ -678,7 +678,7 @@ export default function EquipoPage() {
                 setInviteError(null);
                 setShowInviteModal(true);
               }}
-              className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-[#003824] hover:bg-emerald-300 transition cursor-pointer shadow-sm active:scale-95"
+              className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-emerald-300 transition cursor-pointer shadow-sm active:scale-95"
             >
               <UserPlus className="size-3.5" />
               <span>Invitar al Equipo</span>
@@ -1633,7 +1633,7 @@ export default function EquipoPage() {
                 <button
                   type="submit"
                   disabled={inviting || !inviteEmail.trim()}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-[#003824] hover:bg-emerald-300 transition disabled:opacity-40"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-emerald-300 transition disabled:opacity-40"
                 >
                   {inviting ? "Enviando invitación..." : "Guardar & Vincular"}
                 </button>

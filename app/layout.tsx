@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthShell } from "@/components/AuthShell";
 import "./globals.css";
 
@@ -8,14 +9,28 @@ export const metadata: Metadata = {
   description: "CRM para gestión de conversaciones de WhatsApp, agenda, catálogo y ventas automatizadas.",
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var t = localStorage.getItem("crm_theme");
+    if (t === "light") {
+      document.documentElement.classList.remove("dark");
+    } else {
+      document.documentElement.classList.add("dark");
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="dark">
+    <html lang="es" className="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -27,10 +42,12 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#171719] text-[#F4F4F5] antialiased font-sans selection:bg-[#34D399]/20 selection:text-[#34D399]">
-        <AuthProvider>
-          <AuthShell>{children}</AuthShell>
-        </AuthProvider>
+      <body className="bg-background text-on-surface antialiased font-sans selection:bg-primary/20 selection:text-primary">
+        <ThemeProvider>
+          <AuthProvider>
+            <AuthShell>{children}</AuthShell>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

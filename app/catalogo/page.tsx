@@ -224,7 +224,7 @@ export default function CatalogoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#030914] text-white p-4 md:p-8">
+    <div className="min-h-screen bg-background text-white p-4 md:p-8">
       {/* Header */}
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-surface-container-high/40 pb-5">
@@ -254,7 +254,7 @@ export default function CatalogoPage() {
             </button>
             <button
               onClick={handleOpenCreate}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-[#003824] hover:bg-emerald-300 font-bold text-xs transition shadow-lg shadow-primary/20"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary hover:bg-emerald-300 font-bold text-xs transition shadow-lg shadow-primary/20"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo Producto</span>
@@ -264,7 +264,7 @@ export default function CatalogoPage() {
 
         {/* Resumen Métricas Rápidas */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl bg-[#081524] border border-surface-container-high/60 flex items-center gap-3">
+          <div className="p-3.5 rounded-xl bg-panel border border-surface-container-high/60 flex items-center gap-3">
             <span className="p-2.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
               <Boxes className="w-4 h-4" />
             </span>
@@ -274,7 +274,7 @@ export default function CatalogoPage() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#081524] border border-surface-container-high/60 flex items-center gap-3">
+          <div className="p-3.5 rounded-xl bg-panel border border-surface-container-high/60 flex items-center gap-3">
             <span className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <CheckCircle2 className="w-4 h-4" />
             </span>
@@ -286,7 +286,7 @@ export default function CatalogoPage() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#081524] border border-surface-container-high/60 flex items-center gap-3">
+          <div className="p-3.5 rounded-xl bg-panel border border-surface-container-high/60 flex items-center gap-3">
             <span className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
               <AlertCircle className="w-4 h-4" />
             </span>
@@ -298,7 +298,7 @@ export default function CatalogoPage() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#081524] border border-surface-container-high/60 flex items-center gap-3">
+          <div className="p-3.5 rounded-xl bg-panel border border-surface-container-high/60 flex items-center gap-3">
             <span className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
               <XCircle className="w-4 h-4" />
             </span>
@@ -320,7 +320,7 @@ export default function CatalogoPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre, SKU o categoría..."
-              className="w-full bg-[#081524] border border-surface-container-high/70 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary transition"
+              className="w-full bg-panel border border-surface-container-high/70 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary transition"
             />
           </div>
 
@@ -332,8 +332,8 @@ export default function CatalogoPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                   selectedCategory === cat
-                    ? "bg-primary text-[#003824] shadow-sm"
-                    : "bg-[#081524] border border-surface-container-high/60 text-slate-400 hover:text-white"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "bg-panel border border-surface-container-high/60 text-slate-400 hover:text-white"
                 }`}
               >
                 {cat === "all" ? "Todos" : cat}
@@ -348,7 +348,7 @@ export default function CatalogoPage() {
             Cargando catálogo oficial...
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="py-20 text-center rounded-2xl border border-dashed border-surface-container-high/60 bg-[#081524]/50">
+          <div className="py-20 text-center rounded-2xl border border-dashed border-surface-container-high/60 bg-panel/50">
             <Package className="w-10 h-10 mx-auto text-slate-600 mb-2" />
             <p className="text-sm font-semibold text-slate-300">No se encontraron productos</p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
@@ -370,7 +370,7 @@ export default function CatalogoPage() {
               return (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-surface-container-high/70 bg-[#081524] p-4 flex flex-col justify-between hover:border-primary/40 transition group"
+                  className="rounded-2xl border border-surface-container-high/70 bg-panel p-4 flex flex-col justify-between hover:border-primary/40 transition group"
                 >
                   <div>
                     {/* Header Card */}
@@ -471,7 +471,7 @@ export default function CatalogoPage() {
       {/* Modal Crear / Editar Producto */}
       {showModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-surface-container-high bg-[#081524] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-lg rounded-2xl border border-surface-container-high bg-panel p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-4 border-b border-surface-container-high/40">
               <div className="flex items-center gap-2">
                 <span className="p-2 rounded-xl bg-primary/15 text-primary border border-primary/30">
@@ -500,7 +500,7 @@ export default function CatalogoPage() {
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
                     placeholder="Ej. TAL-500W"
-                    className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
+                    className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
                   />
                 </div>
 
@@ -514,7 +514,7 @@ export default function CatalogoPage() {
                     onChange={(e) => setCategory(e.target.value)}
                     placeholder="Ej. Herramientas Eléctricas"
                     required
-                    className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
+                    className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -529,7 +529,7 @@ export default function CatalogoPage() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ej. Taladro Percutor 1/2 Pulgada 650W"
                   required
-                  className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
+                  className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
                 />
               </div>
 
@@ -542,7 +542,7 @@ export default function CatalogoPage() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Incluye detalles clave, voltaje, garantía o medidas para que el bot las informe..."
                   rows={3}
-                  className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
+                  className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary"
                 />
               </div>
 
@@ -558,7 +558,7 @@ export default function CatalogoPage() {
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     required
-                    className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary font-bold"
+                    className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary font-bold"
                   />
                 </div>
 
@@ -573,7 +573,7 @@ export default function CatalogoPage() {
                     value={comparePrice}
                     onChange={(e) => setComparePrice(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary"
+                    className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary"
                   />
                 </div>
 
@@ -587,7 +587,7 @@ export default function CatalogoPage() {
                     onChange={(e) => setCurrency(e.target.value)}
                     placeholder="USD"
                     required
-                    className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary font-mono uppercase"
+                    className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary font-mono uppercase"
                   />
                 </div>
               </div>
@@ -602,7 +602,7 @@ export default function CatalogoPage() {
                   value={stockQty}
                   onChange={(e) => setStockQty(e.target.value)}
                   required
-                  className="w-full bg-[#030914] border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary"
+                  className="w-full bg-background border border-surface-container-high/80 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-primary"
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block">
                   Si se coloca 0, el bot responderá que el producto está agotado y no tomará apartados.
@@ -626,7 +626,7 @@ export default function CatalogoPage() {
                 <button
                   type="submit"
                   disabled={saving || !name.trim()}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-primary text-[#003824] hover:bg-emerald-300 transition disabled:opacity-40"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-emerald-300 transition disabled:opacity-40"
                 >
                   {saving ? "Guardando..." : editingItem ? "Actualizar Producto" : "Guardar Producto"}
                 </button>
