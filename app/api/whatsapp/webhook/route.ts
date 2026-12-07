@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import {
@@ -9,9 +10,29 @@ import {
 } from "@/lib/ai";
 import { sendWhatsAppMessage, downloadWhatsAppMedia } from "@/lib/whatsapp";
 import { searchCatalog, formatCatalogForPrompt } from "@/lib/catalog";
+import { uploadWhatsAppMediaToStorage } from "@/lib/mediaStorage";
+import { getActiveBotConfig } from "@/lib/botConfig";
 
 // Permitir hasta 60s en Vercel Serverless para descarga de audios/fotos + Gemini + envío WhatsApp
 export const maxDuration = 60;
+
+/**
+ * Verifica la firma criptográfica HMAC-SHA256 de Meta (X-Hub-Signature-256)
+ * si WHATSAPP_APP_SECRET está configurado en el entorno.
+ */
+function verifyMetaSignature(rawBody: string, signatureHeader: string | null): boolean {
+  const appSecret = process.env.WHATSAPP_APP_SECRET;
+  if (!appSecret) return true; // Opcional hasta que se configure el App Secret en Vercel
+  if (!signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
+
+  const expected =
+    "sha256=" + crypto.createHmac("sha256", appSecret).update(rawBody, "utf8").digest("hex");
+
+  const sigBuf = Buffer.from(signatureHeader, "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
 
 // 1. Verificación del Webhook por parte de Meta (GET)
 export async function GET(request: NextRequest) {
@@ -54,7 +75,15 @@ function isDuplicateMessage(msgId: string): boolean {
 // 2. Recepción y procesamiento de Mensajes entrantes de WhatsApp (POST)
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const rawBody = await request.text();
+    const signature = request.headers.get("x-hub-signature-256");
+
+    if (!verifyMetaSignature(rawBody, signature)) {
+      console.warn("❌ Firma X-Hub-Signature-256 inválida. Webhook rechazado.");
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    }
+
+    const body = JSON.parse(rawBody);
 
     const entries = body.entry;
     if (!entries || entries.length === 0) {
@@ -117,14 +146,30 @@ export async function POST(request: NextRequest) {
         const contactName = contactProfile?.profile?.name || "Cliente WhatsApp";
 
         for (const msg of value.messages) {
-          // DEDUPLICACIÓN: Evitar responder dos veces si Meta reintenta el webhook
+          // DEDUPLICACIÓN: En memoria + persistente en Supabase (wamid) para entornos Serverless
           if (msg.id && isDuplicateMessage(msg.id)) {
-            console.log(`⏩ Mensaje duplicado ${msg.id} de WhatsApp ignorado (reintento de Meta).`);
+            console.log(`⏩ Mensaje duplicado ${msg.id} de WhatsApp ignorado (memoria).`);
             continue;
+          }
+
+          if (msg.id) {
+            const { data: existingWamid, error: wamidErr } = await supabase
+              .from("messages")
+              .select("id")
+              .eq("tenant_id", tenantId)
+              .eq("external_message_id", msg.id)
+              .maybeSingle();
+
+            if (!wamidErr && existingWamid) {
+              console.log(`⏩ Mensaje duplicado ${msg.id} ignorado (ya registrado en Supabase).`);
+              continue;
+            }
           }
 
           const fromPhone = `+${msg.from}`;
           let messageText = "";
+          let incomingMediaUrl: string | null = null;
+          let incomingMediaType: "image" | "audio" | "document" | null = null;
 
           if (msg.type === "text") {
             messageText = msg.text.body;
@@ -134,10 +179,18 @@ export async function POST(request: NextRequest) {
               console.log(`🎙️ Descargando y transcribiendo nota de voz de ${fromPhone} (Media ID: ${mediaId})...`);
               const downloaded = await downloadWhatsAppMedia(mediaId, { tenantId });
               if (downloaded) {
-                const transcription = await transcribeAudioWithGemini(
-                  downloaded.buffer,
-                  downloaded.mimeType
-                );
+                const [transcription, storedUrl] = await Promise.all([
+                  transcribeAudioWithGemini(downloaded.buffer, downloaded.mimeType),
+                  uploadWhatsAppMediaToStorage({
+                    tenantId,
+                    buffer: downloaded.buffer,
+                    mimeType: downloaded.mimeType,
+                    kind: "audio",
+                    mediaId,
+                  }),
+                ]);
+                incomingMediaUrl = storedUrl;
+                incomingMediaType = storedUrl ? "audio" : null;
                 messageText = `🎤 [Nota de voz]: "${transcription}"`;
                 console.log(`✅ Nota de voz transcrita para ${fromPhone}: "${transcription}"`);
               } else {
@@ -156,12 +209,23 @@ export async function POST(request: NextRequest) {
                 // Obtener catálogo para que la visión compare y reconozca modelos/referencias reales
                 const catalogItems = await searchCatalog(tenantId, caption || "", 15);
                 const catalogCtx = formatCatalogForPrompt(catalogItems);
-                const visionResult = await analyzeImageWithGemini(
-                  downloaded.buffer,
-                  downloaded.mimeType,
-                  catalogCtx,
-                  caption
-                );
+                const [visionResult, storedUrl] = await Promise.all([
+                  analyzeImageWithGemini(
+                    downloaded.buffer,
+                    downloaded.mimeType,
+                    catalogCtx,
+                    caption
+                  ),
+                  uploadWhatsAppMediaToStorage({
+                    tenantId,
+                    buffer: downloaded.buffer,
+                    mimeType: downloaded.mimeType,
+                    kind: "image",
+                    mediaId,
+                  }),
+                ]);
+                incomingMediaUrl = storedUrl;
+                incomingMediaType = storedUrl ? "image" : null;
                 const itemsTag =
                   visionResult.identifiedItems.length > 0
                     ? ` [Detectado: ${visionResult.identifiedItems.join(", ")}]`
@@ -262,23 +326,59 @@ export async function POST(request: NextRequest) {
             convStatus = newConv.status;
           }
 
-          // C. Guardar el mensaje entrante del cliente y obtener su ID
+          // C. Guardar el mensaje entrante del cliente y obtener su ID (con media_url y external_message_id)
           let currentMsgId: string | null = null;
-          const { data: insertedMsg, error: msgInsertErr } = await supabase
+          const clientMsgPayload: Record<string, any> = {
+            tenant_id: tenantId,
+            conversation_id: conversationId,
+            sender: "client",
+            content: messageText,
+          };
+          if (msg.id) clientMsgPayload.external_message_id = msg.id;
+          if (incomingMediaUrl) {
+            clientMsgPayload.media_url = incomingMediaUrl;
+            clientMsgPayload.media_type = incomingMediaType;
+          }
+
+          let { data: insertedMsg, error: msgInsertErr } = await supabase
             .from("messages")
-            .insert({
-              tenant_id: tenantId,
-              conversation_id: conversationId,
-              sender: "client",
-              content: messageText,
-            })
+            .insert(clientMsgPayload)
             .select("id")
             .single();
+
+          // Fallback si aún no existe la columna external_message_id / media_url en BD
+          if (msgInsertErr && msgInsertErr.code !== "23505") {
+            const fallbackMsg = await supabase
+              .from("messages")
+              .insert({
+                tenant_id: tenantId,
+                conversation_id: conversationId,
+                sender: "client",
+                content: messageText,
+              })
+              .select("id")
+              .single();
+            insertedMsg = fallbackMsg.data;
+            msgInsertErr = fallbackMsg.error;
+          } else if (msgInsertErr?.code === "23505") {
+            console.log(`⏩ Mensaje duplicado ${msg.id} bloqueado por índice único.`);
+            continue;
+          }
 
           if (msgInsertErr) {
             console.error("Error al insertar mensaje del cliente:", msgInsertErr);
           } else if (insertedMsg) {
             currentMsgId = insertedMsg.id;
+          }
+
+          // Cancelar cualquier seguimiento automático pendiente porque el cliente ya respondió
+          if (conversationId) {
+            await supabase
+              .from("scheduled_followups")
+              .update({ status: "cancelled" })
+              .eq("tenant_id", tenantId)
+              .eq("conversation_id", conversationId)
+              .eq("status", "pending");
           }
 
           // Actualizar vista previa y hora del cliente (Ventana 24h)
@@ -478,6 +578,35 @@ export async function POST(request: NextRequest) {
                 sender: "system",
                 content: summaryCardContent,
               });
+
+              // Notificación inmediata al WhatsApp del dueño/asesor si está configurado
+              try {
+                const botConfig = await getActiveBotConfig(tenantId);
+                const alertPhone = botConfig.handoffAlertPhone?.replace(/\D/g, "").trim();
+                const clientDigits = fromPhone.replace(/\D/g, "").trim();
+                if (alertPhone && alertPhone.length >= 8 && alertPhone !== clientDigits) {
+                  const urgencyEmoji =
+                    handoffSummary.urgencyLevel === "alta"
+                      ? "🔴 ALTA"
+                      : handoffSummary.urgencyLevel === "media"
+                      ? "🟡 MEDIA"
+                      : "🟢 BAJA";
+                  const appUrl =
+                    process.env.NEXT_PUBLIC_APP_URL || "https://deploy-crm-bot.vercel.app";
+                  const alertText =
+                    `🚨 *Nuevo Handoff — ${botConfig.companyName || "CRM"}*\n` +
+                    `👤 Cliente: ${contactName} (${fromPhone})\n` +
+                    `⚡ Urgencia: ${urgencyEmoji}\n` +
+                    `🎯 Interés: ${handoffSummary.clientInterest}\n` +
+                    `📝 Resumen: ${handoffSummary.executiveSummary}\n` +
+                    `✅ Acción sugerida: ${handoffSummary.recommendedAction}\n\n` +
+                    `Abrir chat: ${appUrl}/chat?id=${conversationId}`;
+                  await sendWhatsAppMessage(alertPhone, alertText, { tenantId });
+                  console.log(`📲 Alerta de handoff enviada al asesor (${alertPhone}).`);
+                }
+              } catch (alertErr) {
+                console.warn("⚠️ No se pudo enviar alerta de handoff por WhatsApp:", alertErr);
+              }
             } else {
               const botNowIso = new Date().toISOString();
               const updatePayload: Record<string, any> = {
@@ -502,6 +631,41 @@ export async function POST(request: NextRequest) {
                   })
                   .eq("tenant_id", tenantId)
                   .eq("id", conversationId);
+              }
+
+              // Programación automática de seguimiento si el cliente dice "lo pienso" / "luego aviso"
+              if (aiResult.detectedIntent === "seguimiento" && contactId) {
+                try {
+                  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+                  const { data: recentFollowups } = await supabase
+                    .from("scheduled_followups")
+                    .select("id")
+                    .eq("tenant_id", tenantId)
+                    .eq("conversation_id", conversationId)
+                    .gte("created_at", sevenDaysAgo)
+                    .limit(1);
+
+                  if (!recentFollowups || recentFollowups.length === 0) {
+                    const botConfig = await getActiveBotConfig(tenantId);
+                    const templateName =
+                      botConfig.followupTemplateName?.trim() || "seguimiento_comercial";
+                    const scheduledAt = new Date(Date.now() + 22 * 60 * 60 * 1000).toISOString();
+
+                    await supabase.from("scheduled_followups").insert({
+                      tenant_id: tenantId,
+                      conversation_id: conversationId,
+                      contact_id: contactId,
+                      template_name: templateName,
+                      scheduled_at: scheduledAt,
+                      status: "pending",
+                    });
+                    console.log(
+                      `⏰ Seguimiento automático programado para ${fromPhone} (${scheduledAt}) con plantilla "${templateName}".`
+                    );
+                  }
+                } catch (fuErr) {
+                  console.warn("⚠️ No se pudo programar seguimiento automático:", fuErr);
+                }
               }
             }
           } else {

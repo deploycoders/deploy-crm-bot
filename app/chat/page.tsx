@@ -74,6 +74,8 @@ interface Message {
   conversation_id: string;
   sender: "client" | "bot" | "agent" | "system";
   content: string;
+  media_url?: string | null;
+  media_type?: string | null;
   created_at: string;
 }
 
@@ -1354,6 +1356,46 @@ export default function ChatPage() {
                                 )}
                               </div>
                             </div>
+
+                            {/* Multimedia real (Foto, Audio o Documento desde Supabase Storage) */}
+                            {message.media_url && message.media_type === "image" && (
+                              <a
+                                href={message.media_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block mb-2 overflow-hidden rounded-xl border border-white/10 bg-black/30"
+                                title="Abrir imagen en tamaño completo"
+                              >
+                                <img
+                                  src={message.media_url}
+                                  alt="Imagen del chat"
+                                  className="max-h-64 w-auto max-w-full object-contain hover:opacity-90 transition"
+                                  loading="lazy"
+                                />
+                              </a>
+                            )}
+
+                            {message.media_url && message.media_type === "audio" && (
+                              <div className="mb-2">
+                                <audio
+                                  controls
+                                  preload="metadata"
+                                  src={message.media_url}
+                                  className="w-full max-w-[260px] h-9 rounded-lg"
+                                />
+                              </div>
+                            )}
+
+                            {message.media_url && message.media_type === "document" && (
+                              <a
+                                href={message.media_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition"
+                              >
+                                <span>📄 Ver / Descargar Documento</span>
+                              </a>
+                            )}
 
                             {/* Contenido del Mensaje limpio de artefactos JSON si los hubiera */}
                             <p className="whitespace-pre-wrap text-[13px] sm:text-sm text-slate-100 font-normal">

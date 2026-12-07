@@ -1,12 +1,24 @@
 import { getSupabaseAdmin } from "./supabase";
 
 export interface BotFAQ { id: string; question: string; answer: string; }
-export interface BotConfig { botName: string; companyName: string; tone: string; customRules: string; faqs: BotFAQ[]; updatedAt?: string; }
+export interface BotConfig {
+  botName: string;
+  companyName: string;
+  tone: string;
+  customRules: string;
+  faqs: BotFAQ[];
+  handoffAlertPhone?: string;
+  followupTemplateName?: string;
+  updatedAt?: string;
+}
 
 export const DEFAULT_BOT_CONFIG: BotConfig = {
-  botName: "Antigravity", companyName: "Deploy",
+  botName: "Antigravity",
+  companyName: "Deploy",
   tone: "Cálido, servicial, conciso y directo para WhatsApp, usando emojis moderados 🚀💼",
   customRules: "- No dar precios fijos ni cotizaciones cerradas si el alcance no está definido.\n- Horario de atención: todos los días.\n- Formas de pago: Pago Móvil, transferencias bancarias nacionales, Binance Pay (USDT) y divisas en efectivo.",
+  handoffAlertPhone: "",
+  followupTemplateName: "seguimiento_comercial",
   faqs: [
     { id: "faq-1", question: "¿Cuáles son las modalidades de trabajo y tiempos de entrega?", answer: "En Deploy trabajamos bajo metodologías ágiles con entregables por etapas. Los tiempos varían según el alcance del proyecto; una landing page de alta conversión suele entregarse entre 3 y 7 días hábiles." },
     { id: "faq-2", question: "¿Qué tecnologías y servicios ofrecen?", answer: "Desarrollo web moderno (Next.js, React y Node.js), aplicaciones móviles PWA, chatbots con inteligencia artificial para WhatsApp, automatizaciones de procesos (AppSheet y APIs) e infraestructura cloud (Vercel, Supabase y Cloudflare)." },

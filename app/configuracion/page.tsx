@@ -311,6 +311,40 @@ export default function ConfiguracionPage() {
             />
           </div>
 
+          {/* WhatsApp de Aviso en Handoff */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300">
+              WhatsApp de Alertas de Handoff (Opcional)
+            </label>
+            <input
+              type="text"
+              value={config.handoffAlertPhone || ""}
+              onChange={(e) => setConfig({ ...config, handoffAlertPhone: e.target.value })}
+              placeholder="Ej: +584121234567"
+              className="w-full rounded-lg border border-line bg-ink/70 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none focus:border-signal/50 transition"
+            />
+            <p className="text-[11px] text-slate-400">
+              Recibirá un resumen ejecutivo automático por WhatsApp cuando un cliente pida asesor o urgencia.
+            </p>
+          </div>
+
+          {/* Plantilla Meta de Seguimiento Automático */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300">
+              Plantilla Meta de Seguimiento 24h
+            </label>
+            <input
+              type="text"
+              value={config.followupTemplateName || "seguimiento_comercial"}
+              onChange={(e) => setConfig({ ...config, followupTemplateName: e.target.value })}
+              placeholder="seguimiento_comercial"
+              className="w-full rounded-lg border border-line bg-ink/70 px-3.5 py-2 text-xs sm:text-sm text-white font-mono placeholder:text-slate-500 outline-none focus:border-signal/50 transition"
+            />
+            <p className="text-[11px] text-slate-400">
+              Nombre exacto de la plantilla aprobada en Meta para retomar clientes que dijeron &quot;lo pienso&quot;.
+            </p>
+          </div>
+
           {/* Reglas de Negocio y Guardrails */}
           <div className="sm:col-span-2 space-y-1.5">
             <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
