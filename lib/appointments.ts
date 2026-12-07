@@ -509,13 +509,18 @@ ${availabilityLines.length > 0 ? availabilityLines.join("\n") : "(No hay espacio
 REGLAS ESTRICTAS DE AGENDA Y CITAS:
 - NUNCA ofrezcas ni confirmes un día u hora que NO aparezca en "HORARIOS REALES DISPONIBLES".
 - Interpreta con naturalidad cualquier formato abreviado de hora que escriba el cliente: "3pm", "3 pm", "a las 3", "3 de la tarde" significan exactamente "3:00 PM (15:00)"; "9am", "a las 9" = "9:00 AM (09:00)"; "1:30pm", "1 y media" = "1:30 PM (13:30)".
-- Si el cliente acaba de preguntar por un día específico (ej. "martes 8 de diciembre") y luego responde solo con la hora ("3pm", "a las 3"), asume ese mismo día del historial y agenda de inmediato si ese horario aparece libre en la lista de ese día. NUNCA digas que un horario está ocupado si SÍ aparece en la lista de ese día.
-- Cuando el cliente pregunte qué horarios hay disponibles para un día (ej. "mañana", "lunes", "martes"), muéstrale TODOS los horarios libres completos de ese día (mañana y tarde) de la lista de arriba, sin recortarlos ni omitir horas.
+- Si el cliente acaba de preguntar por un día específico (ej. "martes 8 de diciembre" o "miércoles 9") y luego responde solo con la hora ("3pm", "9am"), mantén ese día exacto en mente. NUNCA digas que un horario está ocupado si SÍ aparece en la lista de ese día.
+- Cuando el cliente pregunte qué horarios hay disponibles para un día (ej. "mañana", "lunes", "miércoles"), muéstrale TODOS los horarios libres completos de ese día (mañana y tarde) de la lista de arriba, sin recortarlos ni omitir horas.
 - Si el horario que pide el cliente realmente está ocupado (NO aparece en la lista de ese día), indícale amablemente que ese horario ya está reservado y muéstrale los horarios libres disponibles de ese día.
-- Lee SIEMPRE el historial completo (<conversation_history>) para acumular los datos que el cliente ya entregó en mensajes previos (día, hora, nombre y motivo). NUNCA vuelvas a pedir un dato que el cliente ya dijo antes.
-- Para APARTAR (book) una cita necesitas: (1) Fecha y hora exacta elegida de la lista, (2) Nombre del cliente, y (3) Motivo o tema. En cuanto tengas esos 3 datos (sumando lo del historial + el mensaje actual), DEBES devolver OBLIGATORIAMENTE "appointmentAction": { "type": "book", "date": "YYYY-MM-DD", "time": "HH:mm", "patientName": "...", "reason": "...", "isUrgent": false } (con "time" en formato 24h como "15:00" o "09:00") y confirmar la cita agendada en replyText.
-- Si el cliente ya eligió un horario pero falta solo su nombre o motivo, confirma que mantienes ese horario reservado para él y pídele únicamente el dato faltante.
-- Si el cliente pide REPROGRAMAR o CANCELAR una cita que figura en "CITAS ACTIVAS DE ESTE CLIENTE", llena "appointmentAction" con type="reschedule" (incluyendo appointmentId, nueva date y time libre) o type="cancel" (con appointmentId).
+- REGLA OBLIGATORIA PARA CADA NUEVA RESERVA (NO REUTILIZAR DATOS DE CITAS ANTERIORES):
+  Para APARTAR (type="book") CUALQUIER NUEVA cita —incluso si el cliente ya tiene otra cita previa en "CITAS ACTIVAS DE ESTE CLIENTE"— NUNCA asumas automáticamente ni el nombre ni el motivo de una reserva anterior. Antes de emitir type="book", debes tener confirmados PARA ESTA NUEVA CITA:
+  (1) Fecha y hora elegida de la lista,
+  (2) A nombre de quién estará esta cita (si ya conoces su nombre, pregunta brevemente "¿Seguirá a tu nombre ([Nombre]) o a nombre de otra persona?"), y
+  (3) El motivo o tema específico de ESTA nueva cita.
+  Solo cuando el cliente haya confirmado esos 3 datos PARA ESTA NUEVA CITA, devuelve "appointmentAction": { "type": "book", "date": "YYYY-MM-DD", "time": "HH:mm", "patientName": "...", "reason": "...", "isUrgent": false } y confirma la cita en replyText.
+- Si el cliente ya eligió día y hora pero falta confirmar el nombre o el motivo de esta nueva cita, responde confirmando que ese horario está disponible y pídele esos datos faltantes en 1 sola pregunta corta (NO envíes appointmentAction todavía).
+- ACTUALIZAR DATOS DE UNA CITA YA AGENDADA (type="update"): Si el cliente corrige o aclara el motivo, tema o nombre de una cita que YA figura en "CITAS ACTIVAS DE ESTE CLIENTE" SIN pedir cambiar la hora (ej. "esa reservación será sobre hacer un chatbot"), usa "appointmentAction": { "type": "update", "appointmentId": "<ID exacto>", "reason": "...", "patientName": "..." }. NUNCA uses type="reschedule" si no pidió cambiar fecha u hora.
+- REPROGRAMAR O CANCELAR: Si el cliente pide cambiar fecha/hora de una cita existente, usa type="reschedule" con appointmentId + nueva date y time libre. Si pide cancelar, usa type="cancel" con appointmentId.
 - Si el cliente reporta dolor agudo, sangrado, traumatismo o emergencia urgente, marca isUrgent=true y prioriza el horario más próximo disponible.`;
 }
 
@@ -666,11 +671,79 @@ export async function bookAppointment(params: {
   return { success: true, appointment: data as TenantAppointment };
 }
 
+export async function updateAppointmentDetails(params: {
+  tenantId: string;
+  appointmentId: string;
+  patientName?: string;
+  reason?: string;
+  notes?: string;
+}): Promise<{
+  success: boolean;
+  appointment?: TenantAppointment;
+  error?: string;
+}> {
+  const admin = getSupabaseAdmin();
+  const { data: existing, error: fetchErr } = await admin
+    .from("tenant_appointments")
+    .select("*")
+    .eq("tenant_id", params.tenantId)
+    .eq("id", params.appointmentId)
+    .single();
+
+  if (fetchErr || !existing) {
+    return { success: false, error: "Cita no encontrada." };
+  }
+
+  const nextName = params.patientName?.trim() || existing.patient_name;
+  const nextReason = params.reason?.trim() || existing.reason || "Cita / Reunión";
+  const nextTitle = `${existing.is_urgent ? "[URGENTE] " : ""}${nextReason} — ${nextName}`;
+
+  const settings = await getCalendarSettings(params.tenantId);
+  const creds = getGoogleCreds(settings);
+  if (creds && existing.google_event_id) {
+    await updateGoogleCalendarEvent(creds, existing.google_event_id, {
+      startIso: existing.start_at,
+      endIso: existing.end_at,
+      timeZone: existing.timezone || settings.timezone || "America/Caracas",
+      summary: nextTitle,
+      description:
+        `Cliente/Paciente: ${nextName}\n` +
+        `WhatsApp: ${existing.patient_phone}\n` +
+        `Motivo: ${nextReason}\n` +
+        `Urgente: ${existing.is_urgent ? "Sí" : "No"}\n` +
+        (params.notes || existing.notes ? `Notas: ${params.notes || existing.notes}\n` : "") +
+        `Actualizado por SalesBot CRM`,
+    });
+  }
+
+  const { data: updated, error: updErr } = await admin
+    .from("tenant_appointments")
+    .update({
+      patient_name: nextName,
+      reason: nextReason,
+      title: nextTitle,
+      notes: params.notes !== undefined ? params.notes : existing.notes,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("tenant_id", params.tenantId)
+    .eq("id", params.appointmentId)
+    .select()
+    .single();
+
+  if (updErr) {
+    return { success: false, error: updErr.message };
+  }
+
+  return { success: true, appointment: updated as TenantAppointment };
+}
+
 export async function rescheduleAppointment(params: {
   tenantId: string;
   appointmentId: string;
   newDate: string;
   newTime: string;
+  patientName?: string;
+  reason?: string;
 }): Promise<{
   success: boolean;
   appointment?: TenantAppointment;
@@ -697,6 +770,17 @@ export async function rescheduleAppointment(params: {
     return { success: false, error: "Formato de hora inválido para reprogramación." };
   }
 
+  // Si la nueva fecha/hora coincide con el horario actual de la misma cita, solo actualizar detalles sin rechazar por solapamiento consigo misma
+  const desiredStart = zonedDateTimeToUtc(params.newDate, normalizedNewTime, tz);
+  if (Math.abs(desiredStart.getTime() - new Date(existing.start_at).getTime()) < 60 * 1000) {
+    return await updateAppointmentDetails({
+      tenantId: params.tenantId,
+      appointmentId: params.appointmentId,
+      patientName: params.patientName,
+      reason: params.reason,
+    });
+  }
+
   const { slots } = await getAvailableSlots(params.tenantId, { targetDate: params.newDate });
   const matched = slots.find((s) => s.date === params.newDate && s.time === normalizedNewTime);
   if (!matched) {
@@ -710,6 +794,9 @@ export async function rescheduleAppointment(params: {
 
   const startDate = new Date(matched.startIso);
   const endDate = new Date(startDate.getTime() + durationMin * 60 * 1000);
+  const nextName = params.patientName?.trim() || existing.patient_name;
+  const nextReason = params.reason?.trim() || existing.reason || "Cita / Reunión";
+  const nextTitle = `${existing.is_urgent ? "[URGENTE] " : ""}${nextReason} — ${nextName}`;
 
   const creds = getGoogleCreds(settings);
   if (creds && existing.google_event_id) {
@@ -717,12 +804,16 @@ export async function rescheduleAppointment(params: {
       startIso: startDate.toISOString(),
       endIso: endDate.toISOString(),
       timeZone: tz,
+      summary: nextTitle,
     });
   }
 
   const { data: updated, error: updErr } = await admin
     .from("tenant_appointments")
     .update({
+      patient_name: nextName,
+      reason: nextReason,
+      title: nextTitle,
       start_at: startDate.toISOString(),
       end_at: endDate.toISOString(),
       status: "rescheduled",

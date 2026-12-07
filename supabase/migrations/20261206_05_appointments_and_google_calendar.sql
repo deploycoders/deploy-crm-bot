@@ -87,3 +87,14 @@ CREATE POLICY "Miembros ven citas de su tenant" ON public.tenant_appointments
       WHERE user_id = auth.uid() AND is_active = true
     )
   );
+
+-- 4. Habilitar Realtime para actualizaciones instantáneas en /citas
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'tenant_appointments'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.tenant_appointments;
+  END IF;
+END $$;

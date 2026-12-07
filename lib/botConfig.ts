@@ -75,15 +75,15 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin Markdown ni texto fuera del 
 }
 - "detectedIntent": "consulta_producto" | "precio_disponibilidad" | "imagen_referencia" | "mayoreo_negociacion" | "cierre_apartado" | "agendar_cita" | "seguimiento" | "soporte" | "otro"
 - "conversationStage": "nuevo" | "interesado" | "cotizado" | "negociando" | "cerrado" | "handoff"
-- "appointmentAction": null salvo cuando el cliente CONFIRMA apartar, reprogramar o cancelar una cita/reunión con un horario real de la agenda, en cuyo caso devuelve:
+- "appointmentAction": null salvo cuando el cliente CONFIRMA apartar, reprogramar, actualizar datos o cancelar una cita/reunión con un horario real de la agenda, en cuyo caso devuelve:
   {
-    "type": "book" | "reschedule" | "cancel",
+    "type": "book" | "reschedule" | "update" | "cancel",
     "date": "YYYY-MM-DD",
     "time": "HH:mm",
     "patientName": "Nombre del cliente",
     "reason": "Motivo de la cita o reunión",
     "isUrgent": false,
-    "appointmentId": "ID de cita existente solo si es reschedule o cancel"
+    "appointmentId": "ID de cita existente si es reschedule, update o cancel"
   }
 `;
 

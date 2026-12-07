@@ -18,7 +18,7 @@ export interface ConversationMessage {
 }
 
 export interface AppointmentAction {
-  type: "book" | "reschedule" | "cancel";
+  type: "book" | "reschedule" | "update" | "cancel";
   date?: string;
   time?: string;
   patientName?: string;
@@ -524,7 +524,7 @@ export function extractCleanReply(rawText: string): AIResponse {
         const appointmentAction: AppointmentAction | null =
           rawAction &&
           typeof rawAction === "object" &&
-          ["book", "reschedule", "cancel"].includes(rawAction.type)
+          ["book", "reschedule", "update", "cancel"].includes(rawAction.type)
             ? {
                 type: rawAction.type,
                 date: typeof rawAction.date === "string" ? rawAction.date : undefined,

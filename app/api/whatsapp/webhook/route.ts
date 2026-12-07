@@ -19,6 +19,7 @@ import {
   formatLocalDateTimeSpanish,
   getCalendarSettings,
   rescheduleAppointment,
+  updateAppointmentDetails,
 } from "@/lib/appointments";
 
 // Permitir hasta 60s en Vercel Serverless para descarga de audios/fotos + Gemini + envío WhatsApp
@@ -593,6 +594,21 @@ export async function POST(request: NextRequest) {
                       : "Indícame otro día u horario y reviso de inmediato.";
                   finalReplyText = `Ese horario acaba de ocuparse en nuestra agenda. Tengo estos espacios libres disponibles:\n\n${altText}\n\n¿Cuál de estos te funciona mejor?`;
                 }
+              } else if (action.type === "update" && action.appointmentId) {
+                const updRes = await updateAppointmentDetails({
+                  tenantId,
+                  appointmentId: action.appointmentId,
+                  patientName: action.patientName,
+                  reason: action.reason,
+                });
+                if (updRes.success && updRes.appointment) {
+                  await supabase.from("messages").insert({
+                    tenant_id: tenantId,
+                    conversation_id: conversationId,
+                    sender: "system",
+                    content: `✏️ Cita actualizada: ${updRes.appointment.patient_name} — ${updRes.appointment.reason || updRes.appointment.title}`,
+                  });
+                }
               } else if (
                 action.type === "reschedule" &&
                 action.appointmentId &&
@@ -604,6 +620,8 @@ export async function POST(request: NextRequest) {
                   appointmentId: action.appointmentId,
                   newDate: action.date,
                   newTime: action.time,
+                  patientName: action.patientName,
+                  reason: action.reason,
                 });
 
                 if (reschRes.success && reschRes.appointment) {

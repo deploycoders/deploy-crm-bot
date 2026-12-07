@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/lib/supabase";
 import { tenantRequestHeaders } from "@/lib/tenantClient";
 import {
   AlertTriangle,
@@ -157,14 +158,34 @@ export default function CitasPage() {
   const [creatingAppt, setCreatingAppt] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  // Refresco silencioso (solo citas y huecos libres, sin parpadeo ni pisar el formulario de configuración)
+  const refreshAppointmentsSilently = useCallback(async () => {
+    if (!activeTenant?.id) return;
+    try {
+      const headers = await tenantRequestHeaders(activeTenant.id);
+      const apptRes = await fetch("/api/appointments?days=7", {
+        headers,
+        cache: "no-store",
+      });
+      const apptData = await apptRes.json().catch(() => ({}));
+      if (apptRes.ok && apptData.success) {
+        setAppointments(apptData.appointments || []);
+        setSlots(apptData.availableSlots || []);
+        setGoogleSynced(Boolean(apptData.googleSynced));
+      }
+    } catch {
+      // Ignorar errores transitorios de red en refresco silencioso
+    }
+  }, [activeTenant?.id]);
+
   const loadAll = async () => {
     if (!activeTenant?.id) return;
     setLoading(true);
     try {
       const headers = await tenantRequestHeaders(activeTenant.id);
       const [apptRes, setRes] = await Promise.all([
-        fetch("/api/appointments?days=7", { headers }),
-        fetch("/api/appointments/settings", { headers }),
+        fetch("/api/appointments?days=7", { headers, cache: "no-store" }),
+        fetch("/api/appointments/settings", { headers, cache: "no-store" }),
       ]);
 
       const apptData = await apptRes.json().catch(() => ({}));
@@ -207,6 +228,51 @@ export default function CitasPage() {
   useEffect(() => {
     loadAll();
   }, [activeTenant?.id]);
+
+  // Actualización asíncrona en tiempo real (Supabase Realtime + refresco automático en segundo plano)
+  useEffect(() => {
+    if (!activeTenant?.id) return;
+
+    // 1. Suscripción instantánea a cambios en tenant_appointments
+    const channel = supabase
+      .channel(`citas-realtime-${activeTenant.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "tenant_appointments",
+          filter: `tenant_id=eq.${activeTenant.id}`,
+        },
+        () => {
+          refreshAppointmentsSilently();
+        }
+      )
+      .subscribe();
+
+    // 2. Respaldo silencioso cada 8s (también refleja eventos creados directo en Google Calendar)
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshAppointmentsSilently();
+      }
+    }, 8000);
+
+    // 3. Refrescar al volver a enfocar la pestaña
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        refreshAppointmentsSilently();
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      supabase.removeChannel(channel);
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [activeTenant?.id, refreshAppointmentsSilently]);
 
   // Agrupar huecos libres por día
   const slotsByDay = useMemo(() => {
@@ -301,7 +367,7 @@ export default function CitasPage() {
         body: JSON.stringify({ id, status }),
       });
       if (res.ok) {
-        await loadAll();
+        await refreshAppointmentsSilently();
       }
     } catch (err) {
       console.error("Error actualizando cita:", err);
@@ -336,7 +402,7 @@ export default function CitasPage() {
         setNewPhone("");
         setNewReason("");
         setNewUrgent(false);
-        await loadAll();
+        await refreshAppointmentsSilently();
       }
     } catch (err: any) {
       setCreateError(err?.message || "Error al agendar");
