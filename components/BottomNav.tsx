@@ -3,75 +3,73 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  Calendar,
+  LayoutDashboard,
+  MessageSquare,
+  Package,
+  Settings,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
 
 export function BottomNav() {
   const pathname = usePathname();
-  const [unreadCount, setUnreadCount] = useState<number>(12); // fallback matching reference mockup
+  const { activeTenant } = useAuth();
+  const [unreadCount, setUnreadCount] = useState<number>(0);
 
   useEffect(() => {
-    // Obtener unread_count real desde Supabase si está disponible
     const fetchUnread = async () => {
+      if (!activeTenant?.id) return;
       try {
         const { data, error } = await supabase
           .from("conversations")
           .select("unread_count")
+          .eq("tenant_id", activeTenant.id)
           .gt("unread_count", 0);
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           const total = data.reduce((acc, c) => acc + (c.unread_count || 0), 0);
-          setUnreadCount(total > 0 ? total : 12);
+          setUnreadCount(total);
         }
       } catch {
-        // mantener fallback de 12
+        // ignore
       }
     };
 
     fetchUnread();
-  }, []);
+  }, [activeTenant?.id]);
 
   const navItems = [
     {
       href: "/",
-      label: "Panel",
-      icon: "grid_view",
+      label: "Inicio",
+      icon: LayoutDashboard,
       isActive: pathname === "/",
     },
     {
       href: "/chat",
-      label: "Mensajes",
-      icon: "chat",
-      badge: unreadCount > 0 ? (unreadCount > 99 ? "99+" : unreadCount.toString()) : undefined,
+      label: "Chats",
+      icon: MessageSquare,
+      badge: unreadCount > 0 ? (unreadCount > 99 ? "99+" : String(unreadCount)) : undefined,
       isActive: pathname.startsWith("/chat"),
     },
     {
-      href: "/contactos",
-      label: "Contactos",
-      icon: "contact_phone",
-      isActive: pathname.startsWith("/contactos"),
-    },
-    {
       href: "/citas",
-      label: "Citas",
-      icon: "calendar_month",
+      label: "Agenda",
+      icon: Calendar,
       isActive: pathname.startsWith("/citas"),
     },
     {
       href: "/catalogo",
       label: "Catálogo",
-      icon: "inventory_2",
+      icon: Package,
       isActive: pathname.startsWith("/catalogo"),
-    },
-    {
-      href: "/pipeline",
-      label: "Flujos",
-      icon: "account_tree",
-      isActive: pathname.startsWith("/pipeline"),
     },
     {
       href: "/configuracion",
       label: "Ajustes",
-      icon: "settings",
+      icon: Settings,
       isActive: pathname.startsWith("/configuracion"),
     },
   ];
@@ -79,46 +77,29 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegación móvil"
-      className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-[#051424]/95 backdrop-blur-xl border-t border-[#1c2b3c]/80 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] [.chat-active-mobile_&]:hidden transition-all duration-200"
+      className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-[#121214]/95 backdrop-blur-md border-t border-[#27272A] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] [.chat-active-mobile_&]:hidden"
     >
       <div className="flex items-center justify-around max-w-md mx-auto">
         {navItems.map((item) => {
+          const Icon = item.icon;
           const active = item.isActive;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all select-none ${
-                active
-                  ? "text-primary"
-                  : "text-slate-400 hover:text-slate-200 active:scale-95"
+              className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors select-none ${
+                active ? "text-[#34D399]" : "text-[#A1A1AA] hover:text-[#F4F4F5]"
               }`}
             >
-              {/* Contenedor del Icono con Badge */}
               <div className="relative flex items-center justify-center">
-                <span
-                  className={`material-symbols-outlined text-[22px] transition-transform ${
-                    active ? "scale-110" : ""
-                  }`}
-                >
-                  {item.icon}
-                </span>
-
+                <Icon className="w-5 h-5" />
                 {item.badge && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-[#003824] text-[10px] font-black flex items-center justify-center shadow-sm">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#34D399] text-[#091912] text-[10px] font-bold flex items-center justify-center">
                     {item.badge}
                   </span>
                 )}
               </div>
-
-              {/* Etiqueta */}
-              <span
-                className={`text-[10px] mt-0.5 tracking-tight font-medium ${
-                  active ? "font-bold text-primary" : "text-slate-400"
-                }`}
-              >
-                {item.label}
-              </span>
+              <span className="text-[10px] mt-1 font-medium">{item.label}</span>
             </Link>
           );
         })}

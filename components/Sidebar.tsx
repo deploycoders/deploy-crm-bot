@@ -3,6 +3,30 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  Bell,
+  BellOff,
+  Bot,
+  Building2,
+  Calendar,
+  ChevronsUpDown,
+  FileCheck2,
+  Kanban,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Settings,
+  Shield,
+  Users,
+  UserRound,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { playMessageChime, initAudio } from "@/lib/sound";
@@ -15,14 +39,33 @@ import {
   supportsNotifications,
 } from "@/lib/notifications";
 
-export function Sidebar() {
+interface SidebarProps {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+  activeMatch: (path: string) => boolean;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, tenants, activeTenant, setActiveTenant, refreshTenants } = useAuth();
   const [handoffCount, setHandoffCount] = useState<number>(0);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [pushNotifEnabled, setPushNotifEnabled] = useState<boolean>(false);
-  const [pushPermission, setPushPermission] = useState<ReturnType<typeof getNotificationPermission>>("unavailable");
+  const [pushPermission, setPushPermission] =
+    useState<ReturnType<typeof getNotificationPermission>>("unavailable");
 
   // Selector de Organización
   const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false);
@@ -32,7 +75,6 @@ export function Sidebar() {
   const [orgError, setOrgError] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar dropdown al hacer click fuera
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -43,7 +85,6 @@ export function Sidebar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Conteo de conversaciones esperando asesor (scoped al tenant activo)
   const fetchHandoffCount = async () => {
     if (!activeTenant?.id) return;
     try {
@@ -52,16 +93,12 @@ export function Sidebar() {
         .select("*", { count: "exact", head: true })
         .eq("status", "waiting_agent")
         .eq("tenant_id", activeTenant.id);
-
-      if (!error && count !== null) {
-        setHandoffCount(count);
-      }
+      if (!error && count !== null) setHandoffCount(count);
     } catch {
-      // Ignorar errores de red
+      // ignore
     }
   };
 
-  // Conteo de mensajes no leídos (scoped al tenant activo)
   const fetchUnreadCount = async () => {
     if (!activeTenant?.id) return;
     try {
@@ -70,20 +107,18 @@ export function Sidebar() {
         .select("unread_count")
         .eq("tenant_id", activeTenant.id)
         .gt("unread_count", 0);
-
       if (!error && data) {
         const total = data.reduce((acc, c) => acc + (c.unread_count || 0), 0);
         setUnreadCount(total);
       }
     } catch {
-      // Ignorar errores de red
+      // ignore
     }
   };
 
   useEffect(() => {
     fetchHandoffCount();
     fetchUnreadCount();
-
     setPushPermission(getNotificationPermission());
     setPushNotifEnabled(isPushEnabled());
 
@@ -156,9 +191,7 @@ export function Sidebar() {
         setNewOrgName("");
         setShowCreateOrgModal(false);
         await refreshTenants();
-        if (data.tenant) {
-          setActiveTenant(data.tenant);
-        }
+        if (data.tenant) setActiveTenant(data.tenant);
       }
     } catch (err: any) {
       setOrgError(err?.message || "Error al conectar con el servidor.");
@@ -174,136 +207,167 @@ export function Sidebar() {
     user?.permissions?.includes("*") ||
     user?.email?.toLowerCase() === "admin@salesbot.crm";
 
-  const navItems = [
+  const navGroups: NavGroup[] = [
     {
-      href: "/",
-      label: "Dashboard",
-      icon: "dashboard",
-      activeMatch: (path: string) => path === "/",
+      title: "Principal",
+      items: [
+        {
+          href: "/",
+          label: "Dashboard",
+          icon: LayoutDashboard,
+          activeMatch: (p) => p === "/",
+        },
+        {
+          href: "/chat",
+          label: "Conversaciones",
+          icon: MessageSquare,
+          badge: unreadCount > 0 ? (unreadCount > 99 ? "99+" : String(unreadCount)) : undefined,
+          activeMatch: (p) => p.startsWith("/chat"),
+        },
+        {
+          href: "/contactos",
+          label: "Contactos",
+          icon: UserRound,
+          activeMatch: (p) => p.startsWith("/contactos"),
+        },
+      ],
     },
     {
-      href: "/chat",
-      label: "Mensajes",
-      icon: "chat",
-      badge: unreadCount > 0 ? (unreadCount > 99 ? "99+" : unreadCount.toString()) : undefined,
-      badgeClass: "bg-primary/15 text-primary border border-primary/20",
-      activeMatch: (path: string) => path.startsWith("/chat"),
+      title: "Operación",
+      items: [
+        {
+          href: "/pipeline",
+          label: "Pipeline",
+          icon: Kanban,
+          activeMatch: (p) => p.startsWith("/pipeline"),
+        },
+        {
+          href: "/citas",
+          label: "Agenda",
+          icon: Calendar,
+          activeMatch: (p) => p.startsWith("/citas"),
+        },
+        {
+          href: "/catalogo",
+          label: "Catálogo",
+          icon: Package,
+          activeMatch: (p) => p.startsWith("/catalogo"),
+        },
+      ],
     },
     {
-      href: "/pipeline",
-      label: "Pipeline (Kanban)",
-      icon: "view_kanban",
-      activeMatch: (path: string) => path.startsWith("/pipeline"),
-    },
-    {
-      href: "/catalogo",
-      label: "Catálogo & Stock",
-      icon: "inventory_2",
-      activeMatch: (path: string) => path.startsWith("/catalogo"),
-    },
-    {
-      href: "/citas",
-      label: "Agenda & Citas",
-      icon: "calendar_month",
-      activeMatch: (path: string) => path.startsWith("/citas"),
-    },
-    {
-      href: "/equipo",
-      label: "Equipo",
-      icon: "group",
-      activeMatch: (path: string) => path.startsWith("/equipo"),
-    },
-    ...(isSuperAdmin
-      ? [
-          {
-            href: "/admin/tenants",
-            label: "Tenants Master",
-            icon: "domain",
-            badge: "SaaS",
-            badgeClass: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-            activeMatch: (path: string) => path.startsWith("/admin/tenants"),
-          },
-        ]
-      : []),
-    {
-      href: "/admin/audit",
-      label: "Audit Log",
-      icon: "policy",
-      activeMatch: (path: string) => path.startsWith("/admin/audit"),
-    },
-    {
-      href: "/contactos",
-      label: "Contactos",
-      icon: "groups",
-      activeMatch: (path: string) => path.startsWith("/contactos"),
-    },
-    {
-      href: "/configuracion",
-      label: "Configuración",
-      icon: "settings",
-      activeMatch: (path: string) => path.startsWith("/configuracion"),
+      title: "Administración",
+      items: [
+        {
+          href: "/equipo",
+          label: "Equipo",
+          icon: Users,
+          activeMatch: (p) => p.startsWith("/equipo"),
+        },
+        ...(isSuperAdmin
+          ? [
+              {
+                href: "/admin/tenants",
+                label: "Tenants",
+                icon: Shield,
+                badge: "SaaS",
+                activeMatch: (p: string) => p.startsWith("/admin/tenants"),
+              },
+            ]
+          : []),
+        {
+          href: "/configuracion",
+          label: "Configuración",
+          icon: Settings,
+          activeMatch: (p) => p.startsWith("/configuracion"),
+        },
+        {
+          href: "/admin/audit",
+          label: "Auditoría",
+          icon: FileCheck2,
+          activeMatch: (p) => p.startsWith("/admin/audit"),
+        },
+      ],
     },
   ];
 
   return (
     <>
-      <aside className="hidden md:flex fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex-col justify-between border-r border-surface-container-high/60 shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
-        <div className="flex flex-col">
-          {/* Header de la Marca */}
-          <div className="p-4 border-b border-surface-container-high/40">
-            <div className="flex items-center justify-between mb-3">
-              <Link href="/" className="flex items-center gap-2 group">
-                <span className="material-symbols-outlined text-primary text-[22px] transition-transform group-hover:scale-110">
-                  smart_toy
-                </span>
-                <span className="font-semibold text-sm text-on-surface tracking-tight">
+      <aside
+        className={`hidden md:flex fixed left-0 top-0 h-full bg-[#121214] border-r border-[#27272A] z-50 flex-col justify-between transition-[width] duration-200 ${
+          collapsed ? "w-[68px]" : "w-[240px]"
+        }`}
+      >
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* Header de Marca + Botón Colapsar */}
+          <div
+            className={`h-14 flex items-center border-b border-[#27272A] shrink-0 ${
+              collapsed ? "justify-center px-2" : "justify-between px-4"
+            }`}
+          >
+            {!collapsed && (
+              <Link href="/" className="flex items-center gap-2 min-w-0 group">
+                <div className="size-7 rounded-lg bg-[#1E1E21] border border-[#343438] flex items-center justify-center text-[#34D399] shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <span className="font-semibold text-[13px] text-[#F4F4F5] tracking-tight truncate">
                   SalesBot CRM
                 </span>
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#34D399]/10 text-[10px] font-medium text-[#34D399] shrink-0">
+                  <span className="size-1.5 rounded-full bg-[#34D399]" />
+                  LIVE
+                </span>
               </Link>
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                </span>
-                <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
-                  Live
-                </span>
-              </div>
-            </div>
+            )}
 
-            {/* SELECTOR DE ORGANIZACIÓN / TENANT */}
-            <div className="relative" ref={dropdownRef}>
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
+              className="size-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition-colors shrink-0"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Selector Compacto de Organización */}
+          <div className={`px-3 pt-3 pb-2 shrink-0 ${collapsed ? "px-2" : ""}`} ref={dropdownRef}>
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
-                className="w-full flex items-center justify-between p-2 rounded-xl bg-surface-container-low hover:bg-surface-container border border-surface-container-high/70 transition-all text-left group"
+                title={activeTenant?.name || "Seleccionar organización"}
+                className={`w-full flex items-center rounded-[10px] bg-[#1E1E21] hover:bg-[#232326] border border-[#2E2E32] transition-colors text-left ${
+                  collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
+                }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-7 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[16px]">domain</span>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-on-surface truncate group-hover:text-primary transition-colors">
-                      {activeTenant?.name || "Sin Organización"}
-                    </p>
-                    <p className="text-[10px] text-on-surface-variant capitalize leading-tight">
-                      {activeTenant?.role ? `Rol: ${activeTenant.role}` : "Modo Multitenant"}
-                    </p>
-                  </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building2 className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" />
+                  {!collapsed && (
+                    <span className="text-xs font-medium text-[#F4F4F5] truncate">
+                      {activeTenant?.name || "Sin organización"}
+                    </span>
+                  )}
                 </div>
-                <span className="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-on-surface transition-transform">
-                  {isOrgDropdownOpen ? "expand_less" : "unfold_more"}
-                </span>
+                {!collapsed && (
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                )}
               </button>
 
-              {/* Menú Desplegable de Organizaciones */}
               {isOrgDropdownOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#081829] border border-surface-container-high/90 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-outline border-b border-surface-container-high/40 mb-1">
-                    Mis Organizaciones
+                <div
+                  className={`absolute top-full mt-1.5 bg-[#1E1E21] border border-[#343438] rounded-xl shadow-lg p-1.5 z-50 ${
+                    collapsed ? "left-0 w-56" : "left-0 right-0"
+                  }`}
+                >
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#71717A] mb-1">
+                    Organizaciones
                   </div>
-
-                  <div className="max-h-48 overflow-y-auto space-y-0.5">
+                  <div className="max-h-44 overflow-y-auto space-y-0.5">
                     {tenants.map((t) => {
                       const isSelected = t.id === activeTenant?.id;
                       return (
@@ -314,14 +378,14 @@ export function Sidebar() {
                             setActiveTenant(t);
                             setIsOrgDropdownOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-left ${
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${
                             isSelected
-                              ? "bg-primary/20 text-primary border border-primary/30 font-bold"
-                              : "text-slate-300 hover:bg-surface-container hover:text-white"
+                              ? "bg-[#2C2C30] text-[#F4F4F5] font-medium"
+                              : "text-[#A1A1AA] hover:bg-[#232326] hover:text-[#F4F4F5]"
                           }`}
                         >
                           <span className="truncate">{t.name}</span>
-                          <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-surface-container-high/50 text-slate-400">
+                          <span className="text-[10px] capitalize text-[#71717A] ml-2 shrink-0">
                             {t.role}
                           </span>
                         </button>
@@ -329,32 +393,30 @@ export function Sidebar() {
                     })}
                   </div>
 
-                  <div className="mt-1.5 pt-1.5 border-t border-surface-container-high/40 space-y-1">
+                  <div className="mt-1.5 pt-1.5 border-t border-[#2E2E32] space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setIsOrgDropdownOpen(false);
                         setShowCreateOrgModal(true);
                       }}
-                      className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-primary hover:bg-primary/10 transition font-semibold"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#34D399] hover:bg-[#232326] transition font-medium"
                     >
-                      <span className="material-symbols-outlined text-[15px]">add_circle</span>
-                      <span>Nueva Organización</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Nueva organización</span>
                     </button>
 
                     {isSuperAdmin && (
                       <Link
                         href="/admin/tenants"
                         onClick={() => setIsOrgDropdownOpen(false)}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-500/10 transition font-semibold"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-[#A1A1AA] hover:bg-[#232326] hover:text-[#F4F4F5] transition"
                       >
-                        <div className="flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[15px]">shield</span>
-                          <span>Portal Master Tenants</span>
-                        </div>
-                        <span className="text-[10px] uppercase font-mono px-1 rounded bg-emerald-500/20 text-emerald-300">
-                          SaaS
+                        <span className="flex items-center gap-2">
+                          <Shield className="w-3.5 h-3.5 text-[#34D399]" />
+                          <span>Portal Master</span>
                         </span>
+                        <span className="text-[10px] font-mono text-[#71717A]">SaaS</span>
                       </Link>
                     )}
                   </div>
@@ -363,195 +425,204 @@ export function Sidebar() {
             </div>
           </div>
 
-          {/* Menú de Navegación */}
-          <nav className="p-3 space-y-1">
-            {navItems.map((item) => {
-              const active = item.activeMatch(pathname);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-surface-container-high text-primary font-bold shadow-sm"
-                      : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`material-symbols-outlined text-[20px] ${
-                        active ? "text-primary" : "text-outline"
-                      }`}
-                    >
-                      {item.icon}
-                    </span>
-                    <span>{item.label}</span>
-                  </div>
+          {/* Navegación Agrupada */}
+          <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
+            {navGroups.map((group) => (
+              <div key={group.title} className="space-y-1">
+                {!collapsed ? (
+                  <p className="px-2.5 text-[11px] font-medium text-[#71717A] tracking-wide">
+                    {group.title}
+                  </p>
+                ) : (
+                  <div className="mx-2 my-1 h-px bg-[#27272A]" />
+                )}
 
-                  {item.badge && (
-                    <span
-                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full ${item.badgeClass}`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = item.activeMatch(pathname);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        title={collapsed ? item.label : undefined}
+                        className={`flex items-center rounded-[10px] text-[13px] transition-colors ${
+                          collapsed
+                            ? "justify-center p-2"
+                            : "justify-between px-2.5 py-1.5"
+                        } ${
+                          active
+                            ? "bg-[#F4F4F5] text-[#171719] font-medium"
+                            : "text-[#A1A1AA] hover:bg-[#1E1E21] hover:text-[#F4F4F5]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? "text-[#171719]" : "text-[#71717A]"
+                            }`}
+                          />
+                          {!collapsed && <span className="truncate">{item.label}</span>}
+                        </div>
+
+                        {!collapsed && item.badge && (
+                          <span
+                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${
+                              active
+                                ? "bg-[#171719]/10 text-[#171719]"
+                                : "bg-[#232326] text-[#A1A1AA]"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
 
-        {/* Pie del Sidebar */}
-        <div className="p-4 space-y-3 border-t border-surface-container-high/40">
-          {/* Handoff Queue Widget */}
-          {handoffCount > 0 && (
+        {/* Pie del Sidebar: Handoff discreto + Perfil + Controles */}
+        <div className="p-3 border-t border-[#27272A] space-y-2.5 shrink-0">
+          {handoffCount > 0 && !collapsed && (
             <Link
               href="/chat"
-              className="block bg-amber-400/10 rounded-lg p-3 border border-amber-400/30 hover:bg-amber-400/15 transition-colors"
+              className="flex items-center justify-between px-2.5 py-2 rounded-[10px] bg-amber-400/10 border border-amber-400/20 text-amber-300 hover:bg-amber-400/15 transition-colors text-xs"
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">
-                  Handoff Queue
-                </span>
-                <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-ping"></span>
-              </div>
-              <p className="text-xs text-amber-200 font-medium">
-                {handoffCount === 1
-                  ? "1 prospecto esperando asesor"
-                  : `${handoffCount} prospectos esperando asesor`}
-              </p>
-              <span className="text-xs text-amber-300/70 mt-1 block">
-                Toca para atender →
+              <span className="truncate font-medium">
+                {handoffCount} {handoffCount === 1 ? "esperando asesor" : "esperando asesor"}
               </span>
+              <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
             </Link>
           )}
 
-          {/* Tarjeta de Usuario */}
-          <div className="flex items-center justify-between p-2 bg-surface-container-high/30 rounded-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-sm text-primary font-bold border border-primary/20">
+          {/* Perfil compacto */}
+          <div
+            className={`flex items-center ${
+              collapsed ? "justify-center" : "justify-between gap-2 px-1"
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-xs font-semibold text-[#F4F4F5] shrink-0">
                 {userInitials}
               </div>
-              <div className="flex flex-col">
-                <span className="text-sm text-on-surface leading-none font-semibold truncate max-w-[140px]">
-                  {userName}
-                </span>
-                <span className="text-xs text-on-surface-variant mt-0.5 truncate max-w-[140px]">
-                  {user?.email ? user.email : "Usuario CRM"}
-                </span>
-              </div>
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#F4F4F5] truncate leading-tight">
+                    {userName}
+                  </p>
+                  <p className="text-[11px] text-[#71717A] truncate leading-tight mt-0.5">
+                    {user?.email || "Usuario CRM"}
+                  </p>
+                </div>
+              )}
             </div>
-            <button
-              onClick={logout}
-              className="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-error transition-colors"
-              title="Cerrar sesión"
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[18px]">logout</span>
-            </button>
+
+            {!collapsed && (
+              <button
+                onClick={logout}
+                type="button"
+                title="Cerrar sesión"
+                className="size-7 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#F87171] hover:bg-[#1E1E21] transition-colors shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* Barra de Telemetría */}
-          <div className="pt-2 border-t border-surface-container-high/40 flex items-center justify-between text-xs text-outline">
-            <button
-              onClick={toggleSound}
-              type="button"
-              className="flex items-center gap-1 hover:text-primary transition-colors cursor-pointer"
-            >
-              <span
-                className={`material-symbols-outlined text-[13px] ${
-                  soundEnabled ? "text-primary" : "text-outline"
+          {/* Controles secundarios de sonido / push */}
+          {!collapsed && (
+            <div className="flex items-center justify-between pt-2 border-t border-[#232326] px-1 text-[11px] text-[#71717A]">
+              <button
+                onClick={toggleSound}
+                type="button"
+                className="flex items-center gap-1.5 hover:text-[#F4F4F5] transition-colors"
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-3.5 h-3.5 text-[#34D399]" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span>Sonido</span>
+              </button>
+
+              <button
+                onClick={togglePush}
+                type="button"
+                disabled={pushPermission === "denied"}
+                className={`flex items-center gap-1.5 transition-colors ${
+                  pushNotifEnabled
+                    ? "text-[#34D399]"
+                    : pushPermission === "denied"
+                    ? "opacity-40 cursor-not-allowed"
+                    : "hover:text-[#F4F4F5]"
                 }`}
               >
-                {soundEnabled ? "volume_up" : "volume_off"}
-              </span>
-              <span>Sonido {soundEnabled ? "ON" : "OFF"}</span>
-            </button>
-            <button
-              onClick={togglePush}
-              type="button"
-              disabled={pushPermission === "denied"}
-              title={
-                pushPermission === "denied"
-                  ? "Notificaciones bloqueadas en el navegador"
-                  : pushNotifEnabled
-                  ? "Desactivar notificaciones push"
-                  : "Activar notificaciones push"
-              }
-              className={`flex items-center gap-1 transition-colors cursor-pointer ${
-                pushNotifEnabled
-                  ? "text-primary"
-                  : pushPermission === "denied"
-                  ? "text-rose-400/60 cursor-not-allowed"
-                  : "hover:text-primary"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[13px]">
-                {pushNotifEnabled ? "notifications_active" : "notifications_off"}
-              </span>
-              <span className="hidden sm:inline">
-                {pushPermission === "denied" ? "Push OFF" : pushNotifEnabled ? "Push ON" : "Push"}
-              </span>
-            </button>
-          </div>
+                {pushNotifEnabled ? (
+                  <Bell className="w-3.5 h-3.5" />
+                ) : (
+                  <BellOff className="w-3.5 h-3.5" />
+                )}
+                <span>Avisos</span>
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
-      {/* MODAL CREAR ORGANIZACIÓN */}
+      {/* Modal Crear Organización */}
       {showCreateOrgModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-surface-container-high bg-[#0a192a] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-sm rounded-xl border border-[#343438] bg-[#1E1E21] p-5 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-primary/15 text-primary border border-primary/30">
-                  <span className="material-symbols-outlined text-[18px]">domain_add</span>
-                </span>
-                <h3 className="text-sm font-bold text-white">Nueva Organización</h3>
-              </div>
+              <h3 className="text-sm font-semibold text-[#F4F4F5]">Nueva organización</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateOrgModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#A1A1AA] hover:text-[#F4F4F5]"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateOrg} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  Nombre de la Organización
+                <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                  Nombre de la organización
                 </label>
                 <input
                   type="text"
                   value={newOrgName}
                   onChange={(e) => setNewOrgName(e.target.value)}
-                  placeholder="Ej: Inversiones Caracas, C.A."
+                  placeholder="Ej: Clínica Dental Norte"
                   required
-                  className="w-full rounded-xl border border-surface-container-high bg-black/40 px-3.5 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-primary transition"
+                  className="w-full rounded-[10px] border border-[#343438] bg-[#171719] px-3 py-2 text-xs text-[#F4F4F5] placeholder:text-[#71717A] outline-none focus:border-[#34D399] transition"
                 />
               </div>
 
               {orgError && (
-                <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2">
+                <p className="text-xs text-[#F87171] bg-[#F87171]/10 border border-[#F87171]/20 rounded-lg p-2">
                   {orgError}
                 </p>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowCreateOrgModal(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"
+                  className="px-3.5 py-1.5 rounded-[10px] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#232326] transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={creatingOrg || !newOrgName.trim()}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-[#003824] hover:bg-emerald-300 transition disabled:opacity-40"
+                  className="px-4 py-1.5 rounded-[10px] text-xs font-semibold bg-[#34D399] text-[#091912] hover:bg-[#2DD4A8] transition disabled:opacity-40"
                 >
-                  {creatingOrg ? "Creando..." : "Crear Organización"}
+                  {creatingOrg ? "Creando..." : "Crear"}
                 </button>
               </div>
             </form>

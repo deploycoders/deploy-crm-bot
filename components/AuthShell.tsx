@@ -1,18 +1,43 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Bell, Bot, ChevronRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 
+const SIDEBAR_STORAGE_KEY = "crm_sidebar_collapsed";
+
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const isLoginPage = pathname === "/login";
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "true") setSidebarCollapsed(true);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!loading) {
@@ -30,21 +55,12 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
-        <div className="relative">
-          <div className="size-14 rounded-2xl border border-primary/40 bg-primary/10 shadow-glow grid place-items-center animate-pulse">
-            <span className="material-symbols-outlined text-primary text-[28px]">smart_toy</span>
-          </div>
-          <div className="absolute -bottom-1 -right-1 size-5 rounded-full bg-surface-container border border-primary/60 grid place-items-center">
-            <span className="material-symbols-outlined text-primary text-[12px]">verified_user</span>
-          </div>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#171719] p-4 text-center">
+        <div className="size-11 rounded-xl border border-[#343438] bg-[#1E1E21] grid place-items-center">
+          <Bot className="w-5 h-5 text-[#34D399] animate-pulse" />
         </div>
-        <p className="mt-5 text-sm font-semibold tracking-wide text-on-surface">
-          SalesBot CRM • Deploy Cockpit
-        </p>
-        <p className="mt-1 text-xs text-on-surface-variant">
-          Iniciando telemetría y entorno de operaciones...
-        </p>
+        <p className="mt-4 text-sm font-medium text-[#F4F4F5]">SalesBot CRM</p>
+        <p className="mt-1 text-xs text-[#A1A1AA]">Cargando espacio de trabajo...</p>
       </div>
     );
   }
@@ -53,122 +69,124 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  const userInitial = user?.name ? user.name.slice(0, 2).toUpperCase() : "JE";
+  const userInitial = user?.name ? user.name.slice(0, 2).toUpperCase() : "US";
 
-  // Determinar subtítulo para el header móvil
-  const getMobileSubtitle = () => {
+  const getSectionTitle = () => {
     if (pathname === "/") return "Dashboard";
-    if (pathname.startsWith("/chat")) return "Bandeja de Mensajes";
-    if (pathname.startsWith("/contactos")) return "Directorio de Contactos";
-    if (pathname.startsWith("/pipeline")) return "Flujos & Pipeline";
-    if (pathname.startsWith("/catalogo")) return "Catálogo & Stock";
-    if (pathname.startsWith("/citas")) return "Agenda & Citas";
-    if (pathname.startsWith("/equipo")) return "Gestión de Equipo";
+    if (pathname.startsWith("/chat")) return "Conversaciones";
+    if (pathname.startsWith("/contactos")) return "Contactos";
+    if (pathname.startsWith("/pipeline")) return "Pipeline";
+    if (pathname.startsWith("/catalogo")) return "Catálogo";
+    if (pathname.startsWith("/citas")) return "Agenda";
+    if (pathname.startsWith("/equipo")) return "Equipo";
     if (pathname.startsWith("/configuracion")) return "Configuración";
-    return "Deploy Cockpit";
+    if (pathname.startsWith("/admin/tenants")) return "Tenants";
+    if (pathname.startsWith("/admin/audit")) return "Auditoría";
+    return "Panel";
   };
 
+  const orgName = user?.activeTenant?.name || "Organización principal";
+  const sectionTitle = getSectionTitle();
   const isChatPage = pathname.startsWith("/chat");
 
   return (
     <>
       <GlobalNotifications />
-      <div className="min-h-screen bg-background text-on-surface">
-        {/* Sidebar Fijo a la Izquierda en Pantallas Medianas/Grandes */}
-        <Sidebar />
+      <div className="min-h-screen bg-[#171719] text-[#F4F4F5]">
+        {/* Sidebar colapsable */}
+        <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
 
-        {/* Zona de contenido principal adaptativa */}
-        <div className="pl-0 md:pl-72 transition-all">
-          {/* Header Mobile Sticky: En /chat la vista móvil tiene su propio encabezado con navegación de chat */}
+        {/* Contenido principal adaptativo al ancho del sidebar */}
+        <div
+          className={`pl-0 transition-[padding] duration-200 ${
+            sidebarCollapsed ? "md:pl-[68px]" : "md:pl-[240px]"
+          }`}
+        >
+          {/* Header móvil compacto */}
           <header
             data-mobile-header
-            className={`md:hidden sticky top-0 z-40 bg-[#051424]/95 backdrop-blur-xl border-b border-[#1c2b3c]/80 px-4 py-2.5 items-center justify-between [.chat-active-mobile_&]:hidden ${
+            className={`md:hidden sticky top-0 z-40 h-14 bg-[#171719]/95 backdrop-blur-md border-b border-[#27272A] px-4 items-center justify-between [.chat-active-mobile_&]:hidden ${
               isChatPage ? "hidden" : "flex"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shadow-sm">
-                <span className="material-symbols-outlined text-[20px]">smart_toy</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="size-8 rounded-lg bg-[#1E1E21] border border-[#343438] flex items-center justify-center text-[#34D399] shrink-0">
+                <Bot className="w-4 h-4" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sm text-on-surface tracking-tight">SalesBot CRM</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-                    LIVE
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 font-medium leading-none mt-0.5">
-                  {getMobileSubtitle()}
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-[#F4F4F5] truncate leading-tight">
+                  {sectionTitle}
+                </p>
+                <p className="text-[11px] text-[#A1A1AA] truncate leading-tight mt-0.5">
+                  {orgName}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="size-9 rounded-full bg-surface-container-low border border-surface-container-high/60 flex items-center justify-center text-slate-300 hover:text-white transition-colors"
-                title="Notificaciones"
-              >
-                <span className="material-symbols-outlined text-[19px]">notifications</span>
-              </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#1E1E21] border border-[#343438] text-[11px] text-[#A1A1AA]">
+                <span className="size-1.5 rounded-full bg-[#34D399]" />
+                WhatsApp
+              </span>
               <div
-                className="size-9 rounded-full bg-primary flex items-center justify-center text-[#003824] font-bold text-xs shadow-md"
+                className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-[#F4F4F5] font-semibold text-xs"
                 title={user?.name || "Usuario"}
-              >
-                <span className="material-symbols-outlined text-[19px]">person</span>
-              </div>
-            </div>
-          </header>
-
-          {/* Top Header Fijo para Desktop */}
-          <header className="hidden md:flex fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-high/40 z-40 items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-on-surface-variant">
-                <span className="material-symbols-outlined text-[18px] text-primary">domain</span>
-                <span className="text-xs uppercase tracking-wider text-outline font-medium">
-                  {user?.activeTenant?.name ? `Organización Activa: ${user.activeTenant.name}` : "Operational Environment: Production"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-lg border border-surface-container-high/40">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                <span className="text-xs text-on-surface font-medium">
-                  WhatsApp Gateway: 99.98% SLA
-                </span>
-              </div>
-              <div className="w-px h-6 bg-surface-container-high"></div>
-              <button
-                className="w-8 h-8 rounded-lg bg-surface-container-low border border-surface-container-high/50 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-primary/40 transition-colors"
-                type="button"
-                title="Notificaciones"
-              >
-                <span className="material-symbols-outlined text-[18px]">notifications</span>
-              </button>
-              <div
-                className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold text-xs shadow-sm cursor-pointer"
-                title={user?.name || "Jesús"}
               >
                 {userInitial}
               </div>
             </div>
           </header>
 
-          {/* Main Area: En /chat ocupa 100dvh sin scroll exterior ni paddings que desborden */}
+          {/* Barra superior fija minimalista para escritorio */}
+          <header
+            className={`hidden md:flex fixed top-0 right-0 h-14 bg-[#171719]/90 backdrop-blur-md border-b border-[#27272A] z-40 items-center justify-between px-6 transition-[left] duration-200 ${
+              sidebarCollapsed ? "left-[68px]" : "left-[240px]"
+            }`}
+          >
+            {/* Breadcrumb compacto */}
+            <nav aria-label="Ruta actual" className="flex items-center gap-1.5 text-xs min-w-0">
+              <span className="text-[#A1A1AA] truncate max-w-[220px]">{orgName}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#52525B] shrink-0" />
+              <span className="text-[#F4F4F5] font-medium truncate">{sectionTitle}</span>
+            </nav>
+
+            {/* Controles derechos compactos */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1E21] border border-[#2E2E32] text-xs text-[#A1A1AA]">
+                <span className="size-1.5 rounded-full bg-[#34D399]" />
+                <span>WhatsApp conectado</span>
+              </div>
+
+              <button
+                type="button"
+                title="Notificaciones"
+                className="size-8 rounded-[10px] bg-[#1E1E21] border border-[#2E2E32] flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5] hover:border-[#343438] transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+              </button>
+
+              <div
+                className="size-8 rounded-full bg-[#232326] border border-[#343438] flex items-center justify-center text-[#F4F4F5] font-semibold text-xs"
+                title={user?.name || "Usuario"}
+              >
+                {userInitial}
+              </div>
+            </div>
+          </header>
+
+          {/* Área de contenido */}
           <main
-            className={`relative bg-background ${
+            className={`relative bg-[#171719] ${
               isChatPage
-                ? "pt-0 md:pt-16 pb-0 md:pb-0 h-[100dvh] md:h-screen overflow-hidden"
-                : "pt-0 md:pt-16 pb-20 md:pb-8 min-h-screen"
+                ? "pt-0 md:pt-14 pb-0 md:pb-0 h-[100dvh] md:h-screen overflow-hidden"
+                : "pt-0 md:pt-14 pb-20 md:pb-8 min-h-screen"
             }`}
           >
             {children}
           </main>
         </div>
 
-        {/* Barra de Navegación Inferior para Móviles (BottomNav) */}
+        {/* Navegación inferior móvil */}
         <BottomNav />
       </div>
     </>

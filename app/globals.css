@@ -12,15 +12,16 @@
 
 body {
   min-height: 100vh;
-  background-color: #051424;
-  color: #d4e4fa;
+  background-color: #171719;
+  color: #F4F4F5;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
@@ -40,15 +41,16 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(134, 148, 138, 0.25);
+  background: rgba(161, 161, 170, 0.2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(134, 148, 138, 0.45);
+  background: rgba(161, 161, 170, 0.38);
 }
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
