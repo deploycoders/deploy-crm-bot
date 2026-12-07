@@ -67,6 +67,7 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin Markdown ni texto fuera del 
   "handoffReason": null,
   "detectedIntent": "consulta_producto",
   "conversationStage": "interesado",
+  "suggestedTags": [],
   "detectedEntities": {
     "products": [],
     "quantity": null
@@ -75,6 +76,17 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin Markdown ni texto fuera del 
 }
 - "detectedIntent": "consulta_producto" | "precio_disponibilidad" | "imagen_referencia" | "mayoreo_negociacion" | "cierre_apartado" | "agendar_cita" | "seguimiento" | "soporte" | "otro"
 - "conversationStage": "nuevo" | "interesado" | "cotizado" | "negociando" | "cerrado" | "handoff"
+- "suggestedTags": arreglo con 0 a 2 etiquetas del tablero Kanban que correspondan claramente a esta conversación, eligiendo ÚNICAMENTE entre:
+  "hot" (intención clara de compra/cierre),
+  "cita" (agendó o tiene reunión/cita),
+  "proposal" (pidió cotización, precios o presupuesto),
+  "followup" (dijo "lo pienso" o "luego te aviso"),
+  "urgent" (emergencia, dolor agudo o urgencia alta),
+  "vip" (mayoreo, pedido corporativo o alto volumen),
+  "support" (soporte técnico, falla, reclamo o garantía),
+  "won" (compra o contrato confirmado),
+  "discarded" (cliente indicó que no le interesa o descartó).
+  Si es solo un saludo inicial sin señal clara, devuelve [].
 - "appointmentAction": null salvo cuando el cliente CONFIRMA apartar, reprogramar, actualizar datos o cancelar una cita/reunión con un horario real de la agenda, en cuyo caso devuelve:
   {
     "type": "book" | "reschedule" | "update" | "cancel",

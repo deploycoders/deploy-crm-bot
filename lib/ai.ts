@@ -33,6 +33,7 @@ export interface AIResponse {
   handoffReason?: string;
   detectedIntent?: string;
   conversationStage?: string;
+  suggestedTags?: string[];
   detectedEntities?: Record<string, any>;
   appointmentAction?: AppointmentAction | null;
 }
@@ -537,12 +538,19 @@ export function extractCleanReply(rawText: string): AIResponse {
               }
             : null;
 
+        const suggestedTags = Array.isArray(parsed.suggestedTags)
+          ? parsed.suggestedTags
+              .filter((t: unknown): t is string => typeof t === "string")
+              .map((t: string) => t.trim().toLowerCase())
+          : undefined;
+
         return {
           replyText: cleanJsonArtifacts(reply) || fallbackText,
           requestHandoff: Boolean(parsed.requestHandoff),
           handoffReason: parsed.handoffReason || undefined,
           detectedIntent: parsed.detectedIntent || undefined,
           conversationStage: parsed.conversationStage || undefined,
+          suggestedTags,
           detectedEntities: parsed.detectedEntities || undefined,
           appointmentAction,
         };

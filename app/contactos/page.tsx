@@ -13,7 +13,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { CRM_TAGS, getAllTagsMap } from "@/lib/tags";
+import { CRM_TAGS, getAllTagsMap, loadTagsFromDB } from "@/lib/tags";
 import { exportLeadsToCSV } from "@/lib/export";
 import { useAuth } from "@/context/AuthContext";
 
@@ -39,7 +39,10 @@ export default function ContactosPage() {
 
   const fetchContacts = async () => {
     try {
-      setTagsMap(getAllTagsMap());
+      const loadedTags = activeTenant?.id
+        ? await loadTagsFromDB(activeTenant.id)
+        : getAllTagsMap();
+      setTagsMap(loadedTags);
 
       // 1. Obtener contactos del tenant activo
       let contactsQuery = supabase

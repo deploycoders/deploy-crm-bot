@@ -21,6 +21,7 @@ import {
   rescheduleAppointment,
   updateAppointmentDetails,
 } from "@/lib/appointments";
+import { VALID_CRM_TAG_IDS } from "@/lib/tags";
 
 // Permitir hasta 60s en Vercel Serverless para descarga de audios/fotos + Gemini + envío WhatsApp
 export const maxDuration = 60;
@@ -530,6 +531,7 @@ export async function POST(request: NextRequest) {
             );
 
             // 3.5 Ejecutar acción real de Agenda / Google Calendar (book / reschedule / cancel)
+            let appointmentBooked = false;
             if (aiResult.appointmentAction) {
               const action = aiResult.appointmentAction;
               const calSettings = await getCalendarSettings(tenantId);
@@ -548,6 +550,7 @@ export async function POST(request: NextRequest) {
                 });
 
                 if (bookRes.success && bookRes.appointment) {
+                  appointmentBooked = true;
                   const appt = bookRes.appointment;
                   const extraLines: string[] = [];
                   if (appt.meet_link && !finalReplyText.includes(appt.meet_link)) {
@@ -673,6 +676,52 @@ export async function POST(request: NextRequest) {
               sender: "bot",
               content: finalReplyText,
             });
+
+            // 5.5 Etiquetado automático para el tablero Kanban (contact_tags)
+            if (contactId) {
+              try {
+                const tagsToAdd = new Set<string>();
+
+                // Etiquetas sugeridas por Gemini validadas contra el catálogo oficial
+                for (const rawTag of aiResult.suggestedTags || []) {
+                  if (VALID_CRM_TAG_IDS.has(rawTag)) {
+                    tagsToAdd.add(rawTag);
+                  }
+                }
+
+                // Etiquetas determinísticas según intención / acción real
+                if (appointmentBooked) tagsToAdd.add("cita");
+                if (aiResult.appointmentAction?.isUrgent) tagsToAdd.add("urgent");
+                if (aiResult.detectedIntent === "mayoreo_negociacion") {
+                  tagsToAdd.add("vip");
+                  tagsToAdd.add("hot");
+                }
+                if (aiResult.detectedIntent === "cierre_apartado") tagsToAdd.add("hot");
+                if (
+                  aiResult.detectedIntent === "precio_disponibilidad" ||
+                  aiResult.conversationStage === "cotizado"
+                ) {
+                  tagsToAdd.add("proposal");
+                }
+                if (aiResult.detectedIntent === "seguimiento") tagsToAdd.add("followup");
+                if (aiResult.detectedIntent === "soporte") tagsToAdd.add("support");
+                if (aiResult.conversationStage === "cerrado") tagsToAdd.add("won");
+
+                if (tagsToAdd.size > 0) {
+                  const rows = Array.from(tagsToAdd).map((tag) => ({
+                    tenant_id: tenantId,
+                    contact_id: contactId,
+                    tag,
+                  }));
+                  await supabase
+                    .from("contact_tags")
+                    .upsert(rows, { onConflict: "tenant_id,contact_id,tag", ignoreDuplicates: true });
+                  console.log(`🏷️ Etiquetas asignadas automáticamente a ${fromPhone}: [${Array.from(tagsToAdd).join(", ")}]`);
+                }
+              } catch (tagErr) {
+                console.warn("⚠️ Aviso asignando etiquetas automáticas:", tagErr);
+              }
+            }
 
             // 6. Si la IA detecta que el cliente necesita un asesor humano (Handoff)
             if (aiResult.requestHandoff) {

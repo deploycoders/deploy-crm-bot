@@ -25,7 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { CRM_TAGS, CRMTag, getAllTagsMap, toggleLeadTag } from "@/lib/tags";
+import { CRM_TAGS, CRMTag, getAllTagsMap, loadTagsFromDB, toggleLeadTag } from "@/lib/tags";
 import { exportLeadsToCSV } from "@/lib/export";
 import { useAuth } from "@/context/AuthContext";
 
@@ -138,19 +138,34 @@ export default function PipelinePage() {
         if (raw) savedStages = JSON.parse(raw);
       } catch {}
 
-      const allTags = getAllTagsMap();
+      // Cargar etiquetas persistentes desde Supabase (incluye las asignadas automáticamente por la IA)
+      const allTags = activeTenant?.id
+        ? await loadTagsFromDB(activeTenant.id)
+        : getAllTagsMap();
       setTagsMap(allTags);
+
+      const mapAiStageToKanban = (rawStage?: string | null): PipelineStage | null => {
+        if (!rawStage) return null;
+        const s = rawStage.toLowerCase();
+        if (s === "nuevo") return "nuevo";
+        if (s === "calificado" || s === "interesado") return "calificado";
+        if (s === "propuesta" || s === "cotizado") return "propuesta";
+        if (s === "negociacion" || s === "negociando" || s === "handoff") return "negociacion";
+        if (s === "ganado" || s === "cerrado") return "ganado";
+        return null;
+      };
 
       const mappedLeads: LeadCard[] = (convData || []).map((c: any) => {
         const contactId = c.contact_id || c.contacts?.id || c.id;
 
-        // Determinar etapa por defecto basada en el estado de la conversación
+        // Determinar etapa por defecto basada en el estado de la conversación o pipeline_stage de BD
         let defaultStage: PipelineStage = "nuevo";
         if (c.status === "ai_active") defaultStage = "calificado";
         if (c.status === "waiting_agent" || c.status === "human_takeover") defaultStage = "negociacion";
         if (c.status === "resolved") defaultStage = "ganado";
 
-        const stage = savedStages[c.id] || defaultStage;
+        const dbStage = mapAiStageToKanban(c.pipeline_stage);
+        const stage = dbStage || savedStages[c.id] || defaultStage;
 
         return {
           conversationId: c.id,
@@ -191,6 +206,16 @@ export default function PipelinePage() {
         },
         () => fetchPipelineData()
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "contact_tags",
+          filter: `tenant_id=eq.${activeTenant.id}`,
+        },
+        () => fetchPipelineData()
+      )
       .subscribe();
 
     return () => {
@@ -198,7 +223,7 @@ export default function PipelinePage() {
     };
   }, [activeTenant?.id]);
 
-  // Mover lead a otra etapa
+  // Mover lead a otra etapa (persiste en Supabase y localStorage)
   const handleMoveStage = (conversationId: string, newStage: PipelineStage) => {
     setLeads((prev) => {
       const updated = prev.map((lead) =>
@@ -217,11 +242,22 @@ export default function PipelinePage() {
 
       return updated;
     });
+
+    if (activeTenant?.id) {
+      supabase
+        .from("conversations")
+        .update({ pipeline_stage: newStage })
+        .eq("id", conversationId)
+        .eq("tenant_id", activeTenant.id)
+        .then(({ error }) => {
+          if (error) console.warn("Aviso actualizando pipeline_stage en BD:", error.message);
+        });
+    }
   };
 
-  // Alternar tag para un lead
+  // Alternar tag para un lead (sincronizado con Supabase)
   const handleToggleTag = (contactId: string, tagId: string) => {
-    const updatedTags = toggleLeadTag(contactId, tagId);
+    const updatedTags = toggleLeadTag(contactId, tagId, activeTenant?.id);
     setTagsMap((prev) => ({ ...prev, [contactId]: updatedTags }));
     setLeads((prev) =>
       prev.map((l) => (l.contactId === contactId ? { ...l, tags: updatedTags } : l))

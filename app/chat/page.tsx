@@ -33,7 +33,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { cleanJsonArtifacts } from "@/lib/ai";
 import { getQuickReplies, QuickReply } from "@/lib/quickReplies";
-import { CRM_TAGS, getAllTagsMap, toggleLeadTag } from "@/lib/tags";
+import { CRM_TAGS, getAllTagsMap, loadTagsFromDB, toggleLeadTag } from "@/lib/tags";
 import {
   CRM_AGENTS,
   CRMAgent,
@@ -385,8 +385,34 @@ export default function ChatPage() {
     setAssignmentsMap(getAllAssignmentsMap());
   }, []);
 
+  // Sincronizar etiquetas desde Supabase (incluye las asignadas automáticamente por el bot)
+  useEffect(() => {
+    if (!activeTenant?.id) return;
+    loadTagsFromDB(activeTenant.id).then((dbTags) => setLeadTagsMap(dbTags));
+
+    const tagsChannel = supabase
+      .channel(`chat-tags-${activeTenant.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "contact_tags",
+          filter: `tenant_id=eq.${activeTenant.id}`,
+        },
+        () => {
+          loadTagsFromDB(activeTenant.id).then((dbTags) => setLeadTagsMap(dbTags));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(tagsChannel);
+    };
+  }, [activeTenant?.id]);
+
   const handleToggleTag = (contactId: string, tagId: string) => {
-    const updated = toggleLeadTag(contactId, tagId);
+    const updated = toggleLeadTag(contactId, tagId, activeTenant?.id);
     setLeadTagsMap((prev) => ({ ...prev, [contactId]: updated }));
   };
 
