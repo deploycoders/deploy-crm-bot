@@ -508,13 +508,46 @@ ${availabilityLines.length > 0 ? availabilityLines.join("\n") : "(No hay espacio
 
 REGLAS ESTRICTAS DE AGENDA Y CITAS:
 - NUNCA ofrezcas ni confirmes un día u hora que NO aparezca en "HORARIOS REALES DISPONIBLES".
-- Cuando el cliente pregunte qué horarios hay disponibles para un día (ej. "mañana", "lunes"), muéstrale TODOS los horarios libres completos de ese día (mañana y tarde) de la lista de arriba, sin recortarlos ni omitir horas.
-- Si el horario que pide el cliente está ocupado (no aparece en la lista), indícale amablemente que ese horario ya está reservado y muéstrale los horarios libres disponibles de ese día.
+- Interpreta con naturalidad cualquier formato abreviado de hora que escriba el cliente: "3pm", "3 pm", "a las 3", "3 de la tarde" significan exactamente "3:00 PM (15:00)"; "9am", "a las 9" = "9:00 AM (09:00)"; "1:30pm", "1 y media" = "1:30 PM (13:30)".
+- Si el cliente acaba de preguntar por un día específico (ej. "martes 8 de diciembre") y luego responde solo con la hora ("3pm", "a las 3"), asume ese mismo día del historial y agenda de inmediato si ese horario aparece libre en la lista de ese día. NUNCA digas que un horario está ocupado si SÍ aparece en la lista de ese día.
+- Cuando el cliente pregunte qué horarios hay disponibles para un día (ej. "mañana", "lunes", "martes"), muéstrale TODOS los horarios libres completos de ese día (mañana y tarde) de la lista de arriba, sin recortarlos ni omitir horas.
+- Si el horario que pide el cliente realmente está ocupado (NO aparece en la lista de ese día), indícale amablemente que ese horario ya está reservado y muéstrale los horarios libres disponibles de ese día.
 - Lee SIEMPRE el historial completo (<conversation_history>) para acumular los datos que el cliente ya entregó en mensajes previos (día, hora, nombre y motivo). NUNCA vuelvas a pedir un dato que el cliente ya dijo antes.
-- Para APARTAR (book) una cita necesitas: (1) Fecha y hora exacta elegida de la lista, (2) Nombre del cliente, y (3) Motivo o tema. En cuanto tengas esos 3 datos (sumando lo del historial + el mensaje actual), DEBES devolver OBLIGATORIAMENTE "appointmentAction": { "type": "book", "date": "YYYY-MM-DD", "time": "HH:mm", "patientName": "...", "reason": "...", "isUrgent": false } y confirmar la cita agendada en replyText.
+- Para APARTAR (book) una cita necesitas: (1) Fecha y hora exacta elegida de la lista, (2) Nombre del cliente, y (3) Motivo o tema. En cuanto tengas esos 3 datos (sumando lo del historial + el mensaje actual), DEBES devolver OBLIGATORIAMENTE "appointmentAction": { "type": "book", "date": "YYYY-MM-DD", "time": "HH:mm", "patientName": "...", "reason": "...", "isUrgent": false } (con "time" en formato 24h como "15:00" o "09:00") y confirmar la cita agendada en replyText.
 - Si el cliente ya eligió un horario pero falta solo su nombre o motivo, confirma que mantienes ese horario reservado para él y pídele únicamente el dato faltante.
 - Si el cliente pide REPROGRAMAR o CANCELAR una cita que figura en "CITAS ACTIVAS DE ESTE CLIENTE", llena "appointmentAction" con type="reschedule" (incluyendo appointmentId, nueva date y time libre) o type="cancel" (con appointmentId).
 - Si el cliente reporta dolor agudo, sangrado, traumatismo o emergencia urgente, marca isUrgent=true y prioriza el horario más próximo disponible.`;
+}
+
+/**
+ * Normaliza expresiones de hora ("3pm", "3:00 PM", "9:00", "15:00:00", "1:30pm") a "HH:mm" (24h).
+ */
+export function normalizeTimeTo24h(rawTime: string): string | null {
+  if (!rawTime) return null;
+  const cleaned = rawTime.trim().toLowerCase().replace(/\./g, "");
+
+  // Formato 12h con am/pm: "3pm", "3 pm", "3:00pm", "1:30 pm", "12am"
+  const m12 = cleaned.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/);
+  if (m12) {
+    let hh = parseInt(m12[1], 10);
+    const mm = parseInt(m12[2] || "0", 10);
+    const period = m12[3];
+    if (hh < 1 || hh > 12 || mm < 0 || mm > 59) return null;
+    if (period === "pm" && hh !== 12) hh += 12;
+    if (period === "am" && hh === 12) hh = 0;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  }
+
+  // Formato 24h: "9:00", "09:00", "15:00", "15:00:00"
+  const m24 = cleaned.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (m24) {
+    const hh = parseInt(m24[1], 10);
+    const mm = parseInt(m24[2], 10);
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  }
+
+  return null;
 }
 
 // ── Acciones de Escritura: Apartar, Reprogramar, Cancelar ──────────────────────
@@ -526,7 +559,7 @@ export async function bookAppointment(params: {
   patientName: string;
   patientPhone: string;
   date: string;   // YYYY-MM-DD
-  time: string;   // HH:mm
+  time: string;   // HH:mm o 3pm / 3:00 PM
   reason?: string;
   isUrgent?: boolean;
   notes?: string;
@@ -539,8 +572,9 @@ export async function bookAppointment(params: {
   const settings = await getCalendarSettings(params.tenantId);
   const tz = settings.timezone || "America/Caracas";
   const durationMin = Math.max(10, settings.slot_duration_minutes || 45);
+  const normalizedTime = normalizeTimeTo24h(params.time);
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.date) || !/^\d{2}:\d{2}$/.test(params.time)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.date) || !normalizedTime) {
     return { success: false, error: "Formato de fecha u hora inválido (se espera YYYY-MM-DD y HH:mm)." };
   }
 
@@ -549,7 +583,7 @@ export async function bookAppointment(params: {
     targetDate: params.date,
   });
 
-  const matchedSlot = slots.find((s) => s.date === params.date && s.time === params.time);
+  const matchedSlot = slots.find((s) => s.date === params.date && s.time === normalizedTime);
   if (!matchedSlot) {
     const nextAvail = await getAvailableSlots(params.tenantId, { daysAhead: 5, maxSlotsPerDay: 4 });
     return {
@@ -658,9 +692,13 @@ export async function rescheduleAppointment(params: {
   const settings = await getCalendarSettings(params.tenantId);
   const tz = settings.timezone || "America/Caracas";
   const durationMin = Math.max(10, settings.slot_duration_minutes || 45);
+  const normalizedNewTime = normalizeTimeTo24h(params.newTime);
+  if (!normalizedNewTime) {
+    return { success: false, error: "Formato de hora inválido para reprogramación." };
+  }
 
   const { slots } = await getAvailableSlots(params.tenantId, { targetDate: params.newDate });
-  const matched = slots.find((s) => s.date === params.newDate && s.time === params.newTime);
+  const matched = slots.find((s) => s.date === params.newDate && s.time === normalizedNewTime);
   if (!matched) {
     const nextAvail = await getAvailableSlots(params.tenantId, { daysAhead: 5, maxSlotsPerDay: 4 });
     return {

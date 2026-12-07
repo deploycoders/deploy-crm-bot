@@ -44,10 +44,10 @@ export interface HandoffSummary {
   recommendedAction: string;
 }
 
-// Modelos activos y verificados: flash-lite primero para respuestas instantáneas (~1s) en WhatsApp
+// Modelos activos y verificados: 3.5-flash primero para máxima precisión en agenda/fechas/horas
 const GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
   "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
   "gemini-3-flash-preview",
   "gemini-3.1-flash-lite",
 ];
