@@ -18,6 +18,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/chat") ||
     pathname.startsWith("/contactos") ||
     pathname.startsWith("/pipeline") ||
+    pathname.startsWith("/catalogo") ||
+    pathname.startsWith("/citas") ||
     pathname.startsWith("/equipo") ||
     pathname.startsWith("/configuracion") ||
     pathname.startsWith("/admin");

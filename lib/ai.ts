@@ -17,6 +17,16 @@ export interface ConversationMessage {
   content: string;
 }
 
+export interface AppointmentAction {
+  type: "book" | "reschedule" | "cancel";
+  date?: string;
+  time?: string;
+  patientName?: string;
+  reason?: string;
+  isUrgent?: boolean;
+  appointmentId?: string;
+}
+
 export interface AIResponse {
   replyText: string;
   requestHandoff: boolean;
@@ -24,6 +34,7 @@ export interface AIResponse {
   detectedIntent?: string;
   conversationStage?: string;
   detectedEntities?: Record<string, any>;
+  appointmentAction?: AppointmentAction | null;
 }
 
 export interface HandoffSummary {
@@ -54,7 +65,8 @@ async function callGeminiWithFallback(
   prompt: string,
   tenantId?: string,
   systemInstruction?: string,
-  catalogContext?: string
+  catalogContext?: string,
+  availabilityContext?: string
 ): Promise<string> {
   const ai = getGenAIClient();
   if (!ai) {
@@ -65,7 +77,9 @@ async function callGeminiWithFallback(
   const config = tenantId ? await getActiveBotConfig(tenantId) : null;
   const instruction =
     systemInstruction ||
-    (config ? buildDynamicSystemPrompt(config, catalogContext) : "Eres un asistente comercial de ventas en WhatsApp.");
+    (config
+      ? buildDynamicSystemPrompt(config, catalogContext, availabilityContext)
+      : "Eres un asistente comercial de ventas en WhatsApp.");
 
   for (const model of GEMINI_MODELS) {
     try {
@@ -419,7 +433,8 @@ export async function generateAIResponse(
   history: ConversationMessage[],
   newMessage: string,
   tenantId: string,
-  catalogContext?: string
+  catalogContext?: string,
+  availabilityContext?: string
 ): Promise<AIResponse> {
   if (!isGeminiKeyConfigured()) {
     console.warn("ℹ️ GEMINI_API_KEY no configurada. Respondiendo mediante motor inteligente integrado.");
@@ -441,9 +456,15 @@ ${formattedHistory || "(Sin mensajes anteriores)"}
 ${newMessage}
 </latest_client_message>
 
-Resuelve la consulta utilizando el catálogo inyectado en el sistema y devuelve el JSON requerido sin inventar datos.`;
+Resuelve la consulta utilizando el catálogo y la agenda real inyectados en el sistema y devuelve el JSON requerido sin inventar datos ni horarios.`;
 
-    const text = await callGeminiWithFallback(prompt, tenantId, undefined, catalogContext);
+    const text = await callGeminiWithFallback(
+      prompt,
+      tenantId,
+      undefined,
+      catalogContext,
+      availabilityContext
+    );
 
     return extractCleanReply(text);
   } catch (error) {
@@ -499,6 +520,23 @@ export function extractCleanReply(rawText: string): AIResponse {
       const parsed = JSON.parse(candidate);
       if (parsed && typeof parsed === "object") {
         const reply = typeof parsed.replyText === "string" ? parsed.replyText : "";
+        const rawAction = parsed.appointmentAction;
+        const appointmentAction: AppointmentAction | null =
+          rawAction &&
+          typeof rawAction === "object" &&
+          ["book", "reschedule", "cancel"].includes(rawAction.type)
+            ? {
+                type: rawAction.type,
+                date: typeof rawAction.date === "string" ? rawAction.date : undefined,
+                time: typeof rawAction.time === "string" ? rawAction.time : undefined,
+                patientName: typeof rawAction.patientName === "string" ? rawAction.patientName : undefined,
+                reason: typeof rawAction.reason === "string" ? rawAction.reason : undefined,
+                isUrgent: Boolean(rawAction.isUrgent),
+                appointmentId:
+                  typeof rawAction.appointmentId === "string" ? rawAction.appointmentId : undefined,
+              }
+            : null;
+
         return {
           replyText: cleanJsonArtifacts(reply) || fallbackText,
           requestHandoff: Boolean(parsed.requestHandoff),
@@ -506,6 +544,7 @@ export function extractCleanReply(rawText: string): AIResponse {
           detectedIntent: parsed.detectedIntent || undefined,
           conversationStage: parsed.conversationStage || undefined,
           detectedEntities: parsed.detectedEntities || undefined,
+          appointmentAction,
         };
       }
     }

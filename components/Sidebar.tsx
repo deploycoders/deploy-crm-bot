@@ -202,6 +202,12 @@ export function Sidebar() {
       activeMatch: (path: string) => path.startsWith("/catalogo"),
     },
     {
+      href: "/citas",
+      label: "Agenda & Citas",
+      icon: "calendar_month",
+      activeMatch: (path: string) => path.startsWith("/citas"),
+    },
+    {
       href: "/equipo",
       label: "Equipo",
       icon: "group",

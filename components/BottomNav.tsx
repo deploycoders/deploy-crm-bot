@@ -51,6 +51,12 @@ export function BottomNav() {
       isActive: pathname.startsWith("/contactos"),
     },
     {
+      href: "/citas",
+      label: "Citas",
+      icon: "calendar_month",
+      isActive: pathname.startsWith("/citas"),
+    },
+    {
       href: "/catalogo",
       label: "Catálogo",
       icon: "inventory_2",

@@ -70,10 +70,21 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin Markdown ni texto fuera del 
   "detectedEntities": {
     "products": [],
     "quantity": null
-  }
+  },
+  "appointmentAction": null
 }
-- "detectedIntent": "consulta_producto" | "precio_disponibilidad" | "imagen_referencia" | "mayoreo_negociacion" | "cierre_apartado" | "seguimiento" | "soporte" | "otro"
+- "detectedIntent": "consulta_producto" | "precio_disponibilidad" | "imagen_referencia" | "mayoreo_negociacion" | "cierre_apartado" | "agendar_cita" | "seguimiento" | "soporte" | "otro"
 - "conversationStage": "nuevo" | "interesado" | "cotizado" | "negociando" | "cerrado" | "handoff"
+- "appointmentAction": null salvo cuando el cliente CONFIRMA apartar, reprogramar o cancelar una cita/reunión con un horario real de la agenda, en cuyo caso devuelve:
+  {
+    "type": "book" | "reschedule" | "cancel",
+    "date": "YYYY-MM-DD",
+    "time": "HH:mm",
+    "patientName": "Nombre del cliente",
+    "reason": "Motivo de la cita o reunión",
+    "isUrgent": false,
+    "appointmentId": "ID de cita existente solo si es reschedule o cancel"
+  }
 `;
 
 const configCache = new Map<string, { config: BotConfig; cachedAt: number }>();
@@ -116,8 +127,12 @@ export async function saveBotConfig(tenantId: string, config: Partial<BotConfig>
   }
 }
 
-/** Combina la política fija con los datos comerciales editables desde la configuración y el catálogo real. */
-export function buildDynamicSystemPrompt(config: BotConfig, catalogContext?: string): string {
+/** Combina la política fija con los datos comerciales editables, catálogo real y agenda/disponibilidad. */
+export function buildDynamicSystemPrompt(
+  config: BotConfig,
+  catalogContext?: string,
+  availabilityContext?: string
+): string {
   const faqsText = (config.faqs || [])
     .map((faq, index) => `Pregunta ${index + 1}: ${faq.question}\nRespuesta oficial: ${faq.answer}`)
     .join("\n\n");
@@ -126,12 +141,15 @@ export function buildDynamicSystemPrompt(config: BotConfig, catalogContext?: str
     ? `\n\n${catalogContext}\n`
     : "\n\nBASE DE CONOCIMIENTO: Este negocio atiende principalmente con los servicios, FAQs y reglas configuradas abajo (no tiene productos físicos cargados en catálogo). No inventes precios fijos si no aparecen en las FAQs o reglas.\n";
 
+  const calendarBlock = availabilityContext ? `\n\n${availabilityContext}\n` : "";
+
   return `
 Eres ${config.botName || "Antigravity"}, el asesor comercial de ventas e inteligencia conversacional de ${config.companyName || "Deploy"}.
 
 ${BUSINESS_RESPONSE_RULES}
 
 ${catalogBlock}
+${calendarBlock}
 
 TONO Y PERSONALIDAD CONFIGURADOS:
 ${config.tone || "Profesional, cercano, conciso y orientado al cierre en WhatsApp."}

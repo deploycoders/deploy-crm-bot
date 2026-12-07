@@ -62,6 +62,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     if (pathname.startsWith("/contactos")) return "Directorio de Contactos";
     if (pathname.startsWith("/pipeline")) return "Flujos & Pipeline";
     if (pathname.startsWith("/catalogo")) return "Catálogo & Stock";
+    if (pathname.startsWith("/citas")) return "Agenda & Citas";
     if (pathname.startsWith("/equipo")) return "Gestión de Equipo";
     if (pathname.startsWith("/configuracion")) return "Configuración";
     return "Deploy Cockpit";

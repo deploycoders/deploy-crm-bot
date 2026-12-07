@@ -12,6 +12,14 @@ import { sendWhatsAppMessage, downloadWhatsAppMedia } from "@/lib/whatsapp";
 import { searchCatalog, formatCatalogForPrompt } from "@/lib/catalog";
 import { uploadWhatsAppMediaToStorage } from "@/lib/mediaStorage";
 import { getActiveBotConfig } from "@/lib/botConfig";
+import {
+  bookAppointment,
+  cancelAppointment,
+  formatAvailabilityForPrompt,
+  formatLocalDateTimeSpanish,
+  getCalendarSettings,
+  rescheduleAppointment,
+} from "@/lib/appointments";
 
 // Permitir hasta 60s en Vercel Serverless para descarga de audios/fotos + Gemini + envío WhatsApp
 export const maxDuration = 60;
@@ -498,21 +506,137 @@ export async function POST(request: NextRequest) {
 
             console.log(`🤖 Generando respuesta consolidada para ${fromPhone} (${unrepliedClientMsgs.length} mensaje(s)): "${combinedClientText.replace(/\n/g, " // ")}"`);
 
-            // 3. Consultar la verdad estricta del catálogo para el tenant
-            const catalogItems = await searchCatalog(tenantId, combinedClientText, 6);
+            // 3. Consultar en paralelo: Catálogo real + Disponibilidad real de Google Calendar / Agenda
+            const [catalogItems, availabilityContext] = await Promise.all([
+              searchCatalog(tenantId, combinedClientText, 6),
+              formatAvailabilityForPrompt(tenantId, fromPhone),
+            ]);
             const catalogContext = formatCatalogForPrompt(catalogItems);
 
-            // Generar respuesta con Gemini inyectando el catálogo real
+            // Generar respuesta con Gemini inyectando catálogo + agenda real
             const aiResult = await generateAIResponse(
               priorHistory as any,
               combinedClientText,
               tenantId,
-              catalogContext
+              catalogContext,
+              availabilityContext
             );
-            const finalReplyText = cleanJsonArtifacts(aiResult.replyText);
+            let finalReplyText = cleanJsonArtifacts(aiResult.replyText);
             console.log(
-              `🤖 Respuesta IA generada: "${finalReplyText.slice(0, 80)}..." | Intent: ${aiResult.detectedIntent || "n/a"} | Stage: ${aiResult.conversationStage || "n/a"} | Handoff: ${aiResult.requestHandoff}`
+              `🤖 Respuesta IA generada: "${finalReplyText.slice(0, 80)}..." | Intent: ${aiResult.detectedIntent || "n/a"} | Stage: ${aiResult.conversationStage || "n/a"} | Handoff: ${aiResult.requestHandoff} | Appt: ${aiResult.appointmentAction?.type || "none"}`
             );
+
+            // 3.5 Ejecutar acción real de Agenda / Google Calendar (book / reschedule / cancel)
+            if (aiResult.appointmentAction) {
+              const action = aiResult.appointmentAction;
+              const calSettings = await getCalendarSettings(tenantId);
+
+              if (action.type === "book" && action.date && action.time) {
+                const bookRes = await bookAppointment({
+                  tenantId,
+                  contactId,
+                  conversationId,
+                  patientName: action.patientName?.trim() || contactName,
+                  patientPhone: fromPhone,
+                  date: action.date,
+                  time: action.time,
+                  reason: action.reason || "Cita / Reunión",
+                  isUrgent: Boolean(action.isUrgent),
+                });
+
+                if (bookRes.success && bookRes.appointment) {
+                  const appt = bookRes.appointment;
+                  const extraLines: string[] = [];
+                  if (appt.meet_link && !finalReplyText.includes(appt.meet_link)) {
+                    extraLines.push(`📹 Enlace de Google Meet: ${appt.meet_link}`);
+                  }
+                  if (
+                    calSettings.location_address &&
+                    !finalReplyText.toLowerCase().includes(calSettings.location_address.toLowerCase().slice(0, 12))
+                  ) {
+                    extraLines.push(
+                      `📍 Ubicación: ${calSettings.location_address}${
+                        calSettings.location_maps_url ? `\n🗺️ Mapa: ${calSettings.location_maps_url}` : ""
+                      }`
+                    );
+                  }
+                  if (extraLines.length > 0) {
+                    finalReplyText = `${finalReplyText}\n\n${extraLines.join("\n")}`;
+                  }
+
+                  await supabase.from("messages").insert({
+                    tenant_id: tenantId,
+                    conversation_id: conversationId,
+                    sender: "system",
+                    content: `📅 Cita agendada (${appt.google_event_id ? "Google Calendar + CRM" : "CRM"}): ${formatLocalDateTimeSpanish(appt.start_at, appt.timezone)} — ${appt.reason || appt.title}`,
+                  });
+
+                  // Aviso urgente al especialista si el cliente reportó emergencia
+                  if (action.isUrgent && calSettings.daily_report_phone) {
+                    const alertDigits = calSettings.daily_report_phone.replace(/\D/g, "").trim();
+                    if (alertDigits && alertDigits !== fromPhone.replace(/\D/g, "").trim()) {
+                      await sendWhatsAppMessage(
+                        alertDigits,
+                        `🚨 *CITA URGENTE AGENDADA*\n👤 ${appt.patient_name} (${fromPhone})\n📅 ${formatLocalDateTimeSpanish(appt.start_at, appt.timezone)}\n🩺 Motivo: ${appt.reason || appt.title}`,
+                        { tenantId }
+                      ).catch(() => {});
+                    }
+                  }
+                } else {
+                  const altText =
+                    bookRes.alternatives && bookRes.alternatives.length > 0
+                      ? bookRes.alternatives
+                          .map((s) => `• ${s.dayLabel} a las ${s.time12h}`)
+                          .join("\n")
+                      : "Indícame otro día u horario y reviso de inmediato.";
+                  finalReplyText = `Ese horario acaba de ocuparse en nuestra agenda. Tengo estos espacios libres disponibles:\n\n${altText}\n\n¿Cuál de estos te funciona mejor?`;
+                }
+              } else if (
+                action.type === "reschedule" &&
+                action.appointmentId &&
+                action.date &&
+                action.time
+              ) {
+                const reschRes = await rescheduleAppointment({
+                  tenantId,
+                  appointmentId: action.appointmentId,
+                  newDate: action.date,
+                  newTime: action.time,
+                });
+
+                if (reschRes.success && reschRes.appointment) {
+                  await supabase.from("messages").insert({
+                    tenant_id: tenantId,
+                    conversation_id: conversationId,
+                    sender: "system",
+                    content: `🔄 Cita reprogramada para: ${formatLocalDateTimeSpanish(reschRes.appointment.start_at, reschRes.appointment.timezone)}`,
+                  });
+                } else {
+                  const altText =
+                    reschRes.alternatives && reschRes.alternatives.length > 0
+                      ? reschRes.alternatives
+                          .map((s) => `• ${s.dayLabel} a las ${s.time12h}`)
+                          .join("\n")
+                      : "";
+                  finalReplyText = altText
+                    ? `Ese nuevo horario no está disponible. Tengo libres estas opciones:\n\n${altText}\n\n¿Cuál prefieres para reprogramar tu cita?`
+                    : finalReplyText;
+                }
+              } else if (action.type === "cancel" && action.appointmentId) {
+                const cancelRes = await cancelAppointment({
+                  tenantId,
+                  appointmentId: action.appointmentId,
+                });
+                if (cancelRes.success) {
+                  await supabase.from("messages").insert({
+                    tenant_id: tenantId,
+                    conversation_id: conversationId,
+                    sender: "system",
+                    content: `❌ Cita cancelada por el cliente (liberada en agenda).`,
+                  });
+                }
+              }
+            }
 
             // 4. Enviar respuesta por WhatsApp con credenciales del tenant
             const waResult = await sendWhatsAppMessage(fromPhone, finalReplyText, { tenantId });
