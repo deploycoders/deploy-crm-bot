@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
               const downloaded = await downloadWhatsAppMedia(mediaId, { tenantId });
               if (downloaded) {
                 // Obtener catálogo para que la visión compare y reconozca modelos/referencias reales
-                const catalogItems = await searchCatalog(tenantId, caption || "general", 8);
+                const catalogItems = await searchCatalog(tenantId, caption || "", 15);
                 const catalogCtx = formatCatalogForPrompt(catalogItems);
                 const visionResult = await analyzeImageWithGemini(
                   downloaded.buffer,

@@ -33,11 +33,12 @@ export interface HandoffSummary {
   recommendedAction: string;
 }
 
-// Modelos en orden de velocidad, disponibilidad y estabilidad
+// Modelos activos y verificados en orden de velocidad, capacidad multimodal y estabilidad
 const GEMINI_MODELS = [
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
-  "gemini-2.5-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite",
 ];
 
 async function callWithTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -135,8 +136,10 @@ export async function transcribeAudioWithGemini(
   console.log(`🎙️ Transcribiendo audio: ${fileSizeKb}KB, mimeType original="${mimeType}" → normalizado="${normalizedMime}"`);
 
   const AUDIO_MODELS = [
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-3.1-flash-lite",
   ];
 
   const TRANSCRIPTION_PROMPT =
@@ -203,8 +206,10 @@ export async function analyzeImageWithGemini(
 
   const normalizedMime = mimeType.split(";")[0].trim().toLowerCase() || "image/jpeg";
   const VISION_MODELS = [
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-3.1-flash-lite",
   ];
 
   const visionPrompt = `
