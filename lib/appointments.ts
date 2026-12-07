@@ -455,7 +455,6 @@ export async function formatAvailabilityForPrompt(
 ): Promise<string> {
   const { slots, googleSynced, settings } = await getAvailableSlots(tenantId, {
     daysAhead: 6,
-    maxSlotsPerDay: 8,
   });
 
   if (!settings.is_enabled) {
@@ -509,9 +508,11 @@ ${availabilityLines.length > 0 ? availabilityLines.join("\n") : "(No hay espacio
 
 REGLAS ESTRICTAS DE AGENDA Y CITAS:
 - NUNCA ofrezcas ni confirmes un día u hora que NO aparezca en "HORARIOS REALES DISPONIBLES".
-- Si el cliente pregunta qué disponibilidad hay, muéstrale 3 o 4 opciones claras de los horarios libres reales de arriba.
-- Si el horario que pide el cliente está ocupado (no aparece en la lista), indícale amablemente que ese horario ya está reservado y ofrécele 2 o 3 horarios libres cercanos de la lista.
-- Para APARTAR (book) una cita, asegúrate de tener: (1) Nombre del cliente, (2) Motivo o servicio, y (3) Fecha y hora exacta elegida de la lista. Cuando tengas esos datos y el cliente confirme, llena el objeto "appointmentAction" con type="book", date="YYYY-MM-DD", time="HH:mm" (24h), patientName y reason.
+- Cuando el cliente pregunte qué horarios hay disponibles para un día (ej. "mañana", "lunes"), muéstrale TODOS los horarios libres completos de ese día (mañana y tarde) de la lista de arriba, sin recortarlos ni omitir horas.
+- Si el horario que pide el cliente está ocupado (no aparece en la lista), indícale amablemente que ese horario ya está reservado y muéstrale los horarios libres disponibles de ese día.
+- Lee SIEMPRE el historial completo (<conversation_history>) para acumular los datos que el cliente ya entregó en mensajes previos (día, hora, nombre y motivo). NUNCA vuelvas a pedir un dato que el cliente ya dijo antes.
+- Para APARTAR (book) una cita necesitas: (1) Fecha y hora exacta elegida de la lista, (2) Nombre del cliente, y (3) Motivo o tema. En cuanto tengas esos 3 datos (sumando lo del historial + el mensaje actual), DEBES devolver OBLIGATORIAMENTE "appointmentAction": { "type": "book", "date": "YYYY-MM-DD", "time": "HH:mm", "patientName": "...", "reason": "...", "isUrgent": false } y confirmar la cita agendada en replyText.
+- Si el cliente ya eligió un horario pero falta solo su nombre o motivo, confirma que mantienes ese horario reservado para él y pídele únicamente el dato faltante.
 - Si el cliente pide REPROGRAMAR o CANCELAR una cita que figura en "CITAS ACTIVAS DE ESTE CLIENTE", llena "appointmentAction" con type="reschedule" (incluyendo appointmentId, nueva date y time libre) o type="cancel" (con appointmentId).
 - Si el cliente reporta dolor agudo, sangrado, traumatismo o emergencia urgente, marca isUrgent=true y prioriza el horario más próximo disponible.`;
 }

@@ -474,14 +474,16 @@ export async function POST(request: NextRequest) {
               continue;
             }
 
-            // 1. Obtener historial reciente para memoria de la IA
-            const { data: historyMsgs } = await supabase
+            // 1. Obtener los 20 mensajes MÁS RECIENTES en orden cronológico para la memoria de la IA
+            const { data: rawHistoryMsgs } = await supabase
               .from("messages")
               .select("sender, content, created_at")
               .eq("tenant_id", tenantId)
               .eq("conversation_id", conversationId)
-              .order("created_at", { ascending: true })
+              .order("created_at", { ascending: false })
               .limit(20);
+
+            const historyMsgs = (rawHistoryMsgs || []).reverse();
 
             // 2. Identificar los mensajes del cliente acumulados desde la última respuesta del bot o asesor
             let lastBotIdx = -1;
