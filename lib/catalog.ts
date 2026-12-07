@@ -19,45 +19,79 @@ export interface CatalogItem {
   updated_at?: string;
 }
 
+const SPANISH_STOP_WORDS = new Set([
+  "hola", "buenas", "buenos", "dias", "tardes", "noches", "quiero", "necesito",
+  "busco", "tienen", "tiene", "precio", "precios", "cuanto", "cuesta", "vale",
+  "valor", "disponible", "disponibilidad", "stock", "para", "como", "esta",
+  "este", "esto", "estos", "estas", "algo", "unos", "unas", "sobre", "favor",
+  "gracias", "puedo", "pueden", "hacer", "saber", "info", "informacion",
+  "donde", "cuando", "porque", "pero", "tambien", "solo", "muy", "mas", "con",
+  "sin", "por", "que", "del", "los", "las", "una", "uno", "hay",
+]);
+
+function extractSearchKeywords(query: string): string[] {
+  const sanitized = query
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim();
+
+  if (!sanitized) return [];
+
+  const tokens = sanitized
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !SPANISH_STOP_WORDS.has(w));
+
+  return Array.from(new Set(tokens)).slice(0, 5);
+}
+
 /**
  * Busca productos y servicios en el catálogo real del tenant.
- * Prioriza concordancia por SKU, nombre y descripción.
+ * Sanitiza la consulta para evitar errores de sintaxis en PostgREST, busca por palabras clave
+ * y si no hay coincidencia exacta devuelve el catálogo activo general para referencia anti-alucinación.
  */
 export async function searchCatalog(
   tenantId: string,
   query: string,
-  limit: number = 6
+  limit: number = 10
 ): Promise<CatalogItem[]> {
   if (!tenantId) return [];
 
   const admin = getSupabaseAdmin();
-  const cleanQuery = query.trim().toLowerCase();
+  const keywords = extractSearchKeywords(query);
 
   try {
-    let supabaseQuery = admin
-      .from("tenant_catalog")
-      .select("*")
-      .eq("tenant_id", tenantId)
-      .eq("is_active", true);
+    if (keywords.length > 0) {
+      const orFilters = keywords
+        .flatMap((kw) => [
+          `sku.ilike.%${kw}%`,
+          `name.ilike.%${kw}%`,
+          `category.ilike.%${kw}%`,
+          `description.ilike.%${kw}%`,
+        ])
+        .join(",");
 
-    if (cleanQuery) {
-      // Filtrar por SKU exacto o coincidencia ilike en nombre/categoría/descripción
-      supabaseQuery = supabaseQuery.or(
-        `sku.ilike.%${cleanQuery}%,name.ilike.%${cleanQuery}%,category.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`
-      );
+      const { data, error } = await admin
+        .from("tenant_catalog")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .eq("is_active", true)
+        .or(orFilters)
+        .order("stock_status", { ascending: true })
+        .order("name", { ascending: true })
+        .limit(limit);
+
+      if (!error && data && data.length > 0) {
+        return data as CatalogItem[];
+      }
+      if (error) {
+        console.warn("[Catalog] Aviso en búsqueda por keywords, usando catálogo general:", error.message);
+      }
     }
 
-    const { data, error } = await supabaseQuery
-      .order("stock_status", { ascending: true }) // 'in_stock' primero
-      .order("name", { ascending: true })
-      .limit(limit);
-
-    if (error) {
-      console.error("[Catalog] Error buscando productos:", error);
-      return [];
-    }
-
-    return (data as CatalogItem[]) || [];
+    // Fallback: devolver el catálogo activo del tenant para que la IA conozca lo que SÍ existe
+    return await getAllActiveCatalog(tenantId, Math.max(limit, 15));
   } catch (err) {
     console.error("[Catalog] Excepción al buscar catálogo:", err);
     return [];
@@ -98,11 +132,11 @@ export async function getAllActiveCatalog(
 
 /**
  * Formatea una lista de productos para ser inyectada en el System Prompt de IA.
- * Provee la "Verdad Estricta del Catálogo" para evitar alucinaciones.
+ * Si el tenant no tiene productos cargados aún, retorna cadena vacía para que opere con FAQs/Reglas.
  */
 export function formatCatalogForPrompt(items: CatalogItem[]): string {
   if (!items || items.length === 0) {
-    return "CATÁLOGO DISPONIBLE: No se encontraron productos específicos coincidentes en la base de datos para esta consulta.";
+    return "";
   }
 
   const lines = items.map((item, idx) => {

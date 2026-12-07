@@ -33,10 +33,10 @@ export interface HandoffSummary {
   recommendedAction: string;
 }
 
-// Modelos activos y verificados en orden de velocidad, capacidad multimodal y estabilidad
+// Modelos activos y verificados: flash-lite primero para respuestas instantáneas (~1s) en WhatsApp
 const GEMINI_MODELS = [
-  "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
   "gemini-3-flash-preview",
   "gemini-3.1-flash-lite",
 ];
@@ -164,7 +164,7 @@ export async function transcribeAudioWithGemini(
               },
             ] as any,
           }),
-          12000
+          20000
         );
 
         const text = response.text?.trim();
@@ -252,7 +252,7 @@ REGLAS ESTRICTAS:
               temperature: 0.2,
             },
           }),
-          15000
+          20000
         );
 
         const text = response.text?.trim() || "";
@@ -323,7 +323,8 @@ Genera una ficha ejecutiva de transferencia para el asesor humano en formato JSO
 
     const raw = await callGeminiWithFallback(
       prompt,
-      "Eres un analista de CRM senior de Deploy. Tu tarea es resumir con alta precisión el estado y necesidad del prospecto para el asesor humano en JSON estricto."
+      undefined,
+      "Eres un analista de CRM senior. Tu tarea es resumir con alta precisión el estado y necesidad del prospecto para el asesor humano en JSON estricto."
     );
 
     const cleaned = raw.replace(/```json/gi, "").replace(/```/g, "").trim();

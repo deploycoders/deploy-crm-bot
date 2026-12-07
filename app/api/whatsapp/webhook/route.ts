@@ -10,6 +10,9 @@ import {
 import { sendWhatsAppMessage, downloadWhatsAppMedia } from "@/lib/whatsapp";
 import { searchCatalog, formatCatalogForPrompt } from "@/lib/catalog";
 
+// Permitir hasta 60s en Vercel Serverless para descarga de audios/fotos + Gemini + envío WhatsApp
+export const maxDuration = 60;
+
 // 1. Verificación del Webhook por parte de Meta (GET)
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -159,7 +162,11 @@ export async function POST(request: NextRequest) {
                   catalogCtx,
                   caption
                 );
-                messageText = `📷 [Foto analizada]: "${visionResult.description}"${caption ? ` (Nota: "${caption}")` : ""}`;
+                const itemsTag =
+                  visionResult.identifiedItems.length > 0
+                    ? ` [Detectado: ${visionResult.identifiedItems.join(", ")}]`
+                    : "";
+                messageText = `📷 [Foto analizada]: "${visionResult.description}"${itemsTag}${caption ? ` (Nota: "${caption}")` : ""}`;
                 console.log(`✅ Imagen analizada para ${fromPhone}: "${visionResult.description}"`);
               } else {
                 messageText = caption ? `📷 [Foto]: ${caption}` : "📷 [Foto recibida]";
@@ -324,7 +331,7 @@ export async function POST(request: NextRequest) {
             // Buffer y Debounce Serverless Seguro:
             // Esperamos 3.5 segundos dentro de la solicitud para que si el cliente envía varios mensajes
             // seguidos, el bot los consolide y responda con un único mensaje unificado.
-            const DEBOUNCE_WAIT_MS = 3500;
+            const DEBOUNCE_WAIT_MS = 2000;
             console.log(`⏳ Esperando ${DEBOUNCE_WAIT_MS / 1000}s para ver si el cliente ${fromPhone} envía más mensajes...`);
             await new Promise((resolve) => setTimeout(resolve, DEBOUNCE_WAIT_MS));
 
