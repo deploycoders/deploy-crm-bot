@@ -97,7 +97,7 @@ export function notifyIncomingMessage(
   messagePreview: string,
   conversationId: string
 ): void {
-  sendBrowserNotification(`💬 Nuevo mensaje de ${contactName}`, {
+  sendBrowserNotification(`Nuevo mensaje de ${contactName}`, {
     body: messagePreview,
     tag: `msg-${conversationId}`,
     onClick: () => {
@@ -115,8 +115,8 @@ export function notifyHandoff(
   contactName: string,
   conversationId: string
 ): void {
-  sendBrowserNotification(`🚨 ¡Lead esperando asesor! – ${contactName}`, {
-    body: "El bot ha derivado esta conversación. Requiere atención inmediata.",
+  sendBrowserNotification(`Lead esperando asesor – ${contactName}`, {
+    body: "El asistente ha derivado esta conversación. Requiere atención inmediata.",
     tag: `handoff-${conversationId}`,
     onClick: () => {
       window.dispatchEvent(

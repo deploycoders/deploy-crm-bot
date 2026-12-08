@@ -221,7 +221,7 @@ export default function TenantsMasterPage() {
             href="/"
             className="mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition"
           >
-            ← Volver al Cockpit
+            Volver al Dashboard
           </Link>
         </div>
       </div>
@@ -239,10 +239,10 @@ export default function TenantsMasterPage() {
               SaaS Control Plane • Super Administrador
             </span>
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-on-surface flex items-center gap-2">
             <span>Directorio Maestro de Empresas</span>
-            <span className="text-xs font-mono text-emerald-400 border border-emerald-500/30 rounded-lg px-2 py-0.5 bg-emerald-500/10">
-              Multitenant v2.0
+            <span className="text-xs font-medium text-primary border border-primary/30 rounded-lg px-2 py-0.5 bg-primary/10">
+              Gestión SaaS
             </span>
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
@@ -527,9 +527,10 @@ export default function TenantsMasterPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="size-8 rounded-lg border border-line bg-white/5 text-slate-400 hover:text-white flex items-center justify-center transition"
+                aria-label="Cerrar modal"
+                className="size-8 rounded-lg border border-line bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -615,8 +616,8 @@ export default function TenantsMasterPage() {
 
               {/* Canal de WhatsApp */}
               <div className="space-y-3 pt-2 border-t border-line">
-                <p className="text-xs font-bold uppercase tracking-wider text-signal">
-                  3. Canal de WhatsApp Cloud API (Opcional)
+                <p className="text-xs font-semibold uppercase tracking-wider text-signal">
+                  3. Canal de WhatsApp Business (Opcional)
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

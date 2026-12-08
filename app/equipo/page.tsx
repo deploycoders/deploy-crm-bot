@@ -25,6 +25,7 @@ import {
   UserCheck2,
   UserPlus,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -663,7 +664,7 @@ export default function EquipoPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-signal mb-1">
               Operaciones Multi-Agente
             </p>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
               Equipo de Asesores
             </h1>
             <p className="text-sm text-slate-400 mt-0.5">
@@ -1554,9 +1555,10 @@ export default function EquipoPage() {
               <button
                 type="button"
                 onClick={() => setShowInviteModal(false)}
-                className="size-8 rounded-lg border border-line bg-white/5 text-slate-400 hover:text-white flex items-center justify-center transition"
+                aria-label="Cerrar modal"
+                className="size-8 rounded-lg border border-line bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

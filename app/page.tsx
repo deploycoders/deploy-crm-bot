@@ -2,6 +2,22 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import {
+  Activity,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  Clock,
+  Contact,
+  Database,
+  MessageSquare,
+  Radio,
+  RefreshCw,
+  Search,
+  Sparkles,
+  X,
+  Zap,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 
@@ -36,7 +52,7 @@ const INITIAL_DEMO_CONVERSATIONS: ConversationRow[] = [
     phone: "+584145614391",
     initials: "MA",
     avatarColor: "secondary",
-    lastMessage: "¡Saludos! Un gusto saludarte de nuevo. 🚀",
+    lastMessage: "¡Saludos! Un gusto saludarte de nuevo.",
     status: "ai_active",
     date: "19 oct",
     time: "19 oct",
@@ -249,57 +265,57 @@ export default function DashboardPage() {
   const aiPercentage = totalConvs > 0 ? Math.round((aiCount / totalConvs) * 100) : 100;
 
   return (
-    <div className="flex flex-col w-full p-4 sm:p-6 lg:px-8 space-y-4">
-      {/* 1. Sub-header / Pill Badge Row (Idéntico a la imagen) */}
+    <div className="flex flex-col w-full p-4 sm:p-6 lg:px-8 space-y-5">
+      {/* 1. Sub-header / Pill Badge Row */}
       <div className="flex items-center justify-between text-xs">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300">
-            DATOS EN VIVO • WAPPY
+          <span className="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
+            Datos en vivo
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-          <span className="material-symbols-outlined text-[14px] text-slate-500">sync</span>
+        <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+          <RefreshCw className="w-3.5 h-3.5 text-outline" />
           <span>hace {lastSyncSeconds}s</span>
         </div>
       </div>
 
       {/* 2. Título & Subtítulo */}
-      <div className="space-y-0.5">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+      <div className="space-y-1">
+        <h1 className="text-xl sm:text-2xl font-semibold text-on-surface tracking-tight">
           Dashboard de Operaciones
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
-          Supervisión en tiempo real de WhatsApp Cloud API y agentes IA.
+        <p className="text-sm text-on-surface-variant">
+          Supervisión en tiempo real de conversaciones, atención automática y equipo.
         </p>
       </div>
 
       {/* 3. Botones de Acción Primarios */}
-      <div className="flex items-center gap-3 pt-1">
+      <div className="flex items-center gap-3 pt-0.5">
         <Link
           href="/chat"
-          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary hover:bg-emerald-300 font-bold text-xs sm:text-sm transition-all shadow-[0_2px_12px_rgba(78,222,163,0.25)] active:scale-95"
+          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary text-on-primary hover:bg-primary-container font-semibold text-xs sm:text-sm transition-colors"
         >
-          <span className="material-symbols-outlined text-[18px]">forum</span>
+          <MessageSquare className="w-4 h-4" />
           <span>Bandeja en Vivo</span>
-          <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+          <ArrowRight className="w-4 h-4" />
         </Link>
 
         {/* Auto-sync Toggle Switch */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-panel border border-line text-xs font-semibold text-slate-300 shadow-sm">
+        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-[10px] bg-panel border border-line text-xs font-medium text-on-surface-variant">
           <span>Auto-sync</span>
           <button
             type="button"
             onClick={() => setAutoSync(!autoSync)}
             aria-label="Toggle Auto-sync"
             className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${
-              autoSync ? "bg-primary justify-end" : "bg-slate-700 justify-start"
+              autoSync ? "bg-primary justify-end" : "bg-surface-container-highest justify-start"
             }`}
           >
             <span
               className={`w-4 h-4 rounded-full shadow-sm transform transition-transform ${
-                autoSync ? "bg-on-primary" : "bg-slate-300"
+                autoSync ? "bg-on-primary" : "bg-panel"
               }`}
             />
           </button>
@@ -309,133 +325,133 @@ export default function DashboardPage() {
       {/* 4. Grid de 4 Métricas (2x2 en mobile, 4 columnas en desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: ACTIVAS */}
-        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-xl p-4 border border-line flex flex-col justify-between group hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-              ACTIVAS
+            <span className="text-xs font-medium text-on-surface-variant">
+              Activas
             </span>
-            <span className="material-symbols-outlined text-[18px] text-primary">chat_bubble</span>
+            <MessageSquare className="w-4 h-4 text-primary" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white tracking-tight">{totalConvs}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
-              +14%
+            <span className="text-2xl font-semibold text-on-surface tracking-tight">{totalConvs}</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
+              En curso
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 font-medium">170 msgs hoy</div>
+          <div className="mt-2 text-xs text-on-surface-variant">Conversaciones abiertas</div>
         </div>
 
         {/* Card 2: POR IA */}
-        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-xl p-4 border border-line flex flex-col justify-between group hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-              POR IA
+            <span className="text-xs font-medium text-on-surface-variant">
+              Atendidas por IA
             </span>
-            <span className="material-symbols-outlined text-[18px] text-primary">smart_toy</span>
+            <Bot className="w-4 h-4 text-primary" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white tracking-tight">{aiCount}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
+            <span className="text-2xl font-semibold text-on-surface tracking-tight">{aiCount}</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
               {aiPercentage}% IA
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 font-medium">0 transfers pend.</div>
+          <div className="mt-2 text-xs text-on-surface-variant">Respuestas automáticas</div>
         </div>
 
         {/* Card 3: ESPERA */}
-        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-xl p-4 border border-line flex flex-col justify-between group hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-              ESPERA
+            <span className="text-xs font-medium text-on-surface-variant">
+              En espera
             </span>
-            <span className="material-symbols-outlined text-[18px] text-primary">schedule</span>
+            <Clock className="w-4 h-4 text-primary" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white tracking-tight">{waitingCount}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
-              Óptimo
+            <span className="text-2xl font-semibold text-on-surface tracking-tight">{waitingCount}</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
+              {waitingCount === 0 ? "Óptimo" : "Atender"}
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 font-medium">SLA: 0.0m espera</div>
+          <div className="mt-2 text-xs text-on-surface-variant">Solicitudes de asesor</div>
         </div>
 
         {/* Card 4: CONTACTOS */}
-        <div className="bg-panel rounded-2xl p-4 border border-line/80 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-primary/40 transition">
+        <div className="bg-panel rounded-xl p-4 border border-line flex flex-col justify-between group hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-              CONTACTOS
+            <span className="text-xs font-medium text-on-surface-variant">
+              Contactos
             </span>
-            <span className="material-symbols-outlined text-[18px] text-primary">contact_phone</span>
+            <Contact className="w-4 h-4 text-primary" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white tracking-tight">{totalContacts}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
-              Supabase
+            <span className="text-2xl font-semibold text-on-surface tracking-tight">{totalContacts}</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25">
+              Activos
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 font-medium">100% sync Postgres</div>
+          <div className="mt-2 text-xs text-on-surface-variant">Base de clientes</div>
         </div>
       </div>
 
-      {/* 5. Live Telemetry Strip */}
-      <div className="bg-panel/90 border border-line rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-slate-300">
+      {/* 5. Live Status Strip */}
+      <div className="bg-panel border border-line rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-on-surface-variant">
         <div className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
           <span>
-            Queue: <span className="font-semibold text-primary">0 libres</span>
+            Cola de espera: <span className="font-medium text-on-surface">{waitingCount} pendiente{waitingCount === 1 ? "" : "s"}</span>
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[13px] text-primary">verified</span>
+          <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
           <span>
-            Meta SLA: <span className="font-semibold text-white">99.98%</span>
+            Disponibilidad: <span className="font-medium text-on-surface">Operativo</span>
           </span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="material-symbols-outlined text-[13px] text-primary">bolt</span>
-          <span className="font-semibold text-primary">112ms</span>
+          <Zap className="w-3.5 h-3.5 text-primary" />
+          <span className="font-medium text-primary">Tiempo real</span>
         </div>
       </div>
 
-      {/* 6. Card de Conversaciones (Diseño Idéntico a la Referencia) */}
-      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-4">
+      {/* 6. Card de Conversaciones */}
+      <div className="bg-panel rounded-xl border border-line p-4 sm:p-5 space-y-4">
         {/* Header de Conversaciones */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-white tracking-tight">Conversaciones</h2>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
+            <h2 className="text-base font-semibold text-on-surface tracking-tight">Conversaciones</h2>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
               Sincronizado
             </span>
           </div>
 
           <button
             onClick={() => loadData()}
-            className="w-8 h-8 rounded-lg bg-surface-container border border-line flex items-center justify-center text-slate-300 hover:text-white hover:border-primary/40 transition active:scale-95"
+            className="w-8 h-8 rounded-[10px] bg-surface-container border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-primary/40 transition-colors"
             title="Refrescar datos"
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">refresh</span>
+            <RefreshCw className="w-4 h-4" />
           </button>
         </div>
 
         {/* Buscador */}
         <div className="relative w-full">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-slate-400">
-            search
-          </span>
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por contacto o mensaje..."
-            className="w-full pl-9 pr-3 py-2 bg-surface-container rounded-xl text-white placeholder:text-slate-500 text-xs border border-line focus:outline-none focus:border-primary/50 transition"
+            className="w-full pl-9 pr-8 py-2 bg-surface-container rounded-[10px] text-on-surface placeholder:text-outline text-xs border border-line focus:outline-none focus:border-primary/50 transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors"
             >
-              ✕
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -538,121 +554,112 @@ export default function DashboardPage() {
         </div>
 
         {/* Footer de Conversaciones */}
-        <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-slate-400 border-t border-line/60">
+        <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-on-surface-variant border-t border-line/60">
           <span>{filteredConversations.length} de {totalConvs} conversaciones activas sincronizadas</span>
-          <span className="material-symbols-outlined text-[16px] text-primary">verified</span>
+          <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
         </div>
       </div>
 
-      {/* 7. Card: Distribución de Carga (Idéntico a la Referencia) */}
-      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">hub</span>
-            <h3 className="text-sm sm:text-base font-bold text-white">Distribución de Carga</h3>
+      {/* 7. Grid inferior de 2 columnas en desktop: Distribución + Estado del Sistema */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Card: Distribución de Carga */}
+        <div className="bg-panel rounded-xl border border-line p-4 sm:p-5 space-y-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold text-on-surface">Distribución de atención</h3>
+            </div>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
+              {aiPercentage}% IA
+            </span>
           </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
-            {aiPercentage}% IA
-          </span>
+
+          {/* Barra de progreso */}
+          <div className="h-2 w-full bg-surface-container rounded-full overflow-hidden border border-line/60">
+            <div
+              className="h-full bg-primary transition-all duration-500 rounded-full"
+              style={{ width: `${aiPercentage}%` }}
+            />
+          </div>
+
+          {/* Métricas secundarias */}
+          <div className="flex items-center justify-between text-xs text-on-surface-variant pt-0.5">
+            <span>Atención automática: <strong className="text-on-surface">{aiCount}</strong></span>
+            <span>Atención humana: <strong className="text-on-surface">{waitingCount}</strong></span>
+          </div>
+
+          {/* Grid de 2 Métricas */}
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="bg-surface-container rounded-xl p-3 border border-line/60">
+              <span className="text-xs text-on-surface-variant block">Automatización</span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-lg font-semibold text-primary">{aiPercentage}%</span>
+                <span className="text-[11px] text-outline">del flujo</span>
+              </div>
+            </div>
+
+            <div className="bg-surface-container rounded-xl p-3 border border-line/60">
+              <span className="text-xs text-on-surface-variant block">Estado de atención</span>
+              <div className="mt-1 flex items-center justify-between">
+                <span className="text-lg font-semibold text-primary">Activo</span>
+                <CheckCircle2 className="w-4 h-4 text-primary" />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Barra de progreso de gradiente verde neón */}
-        <div className="h-2 w-full bg-surface-container rounded-full overflow-hidden border border-line/60">
-          <div
-            className="h-full bg-gradient-to-r from-primary to-emerald-400 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(78,222,163,0.5)]"
-            style={{ width: `${aiPercentage}%` }}
-          />
-        </div>
-
-        {/* Métricas secundarias */}
-        <div className="flex items-center justify-between text-xs text-slate-400 pt-0.5">
-          <span>Agentes Autónomos: <strong className="text-white">{aiCount}</strong></span>
-          <span>Handoff Humano: <strong className="text-white">{waitingCount}</strong></span>
-        </div>
-
-        {/* Grid de 2 Métricas */}
-        <div className="grid grid-cols-2 gap-3 pt-2">
-          <div className="bg-surface-container rounded-xl p-3 border border-line/60">
-            <span className="text-[11px] text-slate-400 font-medium block">Tiempo Resp. IA</span>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-lg font-black text-primary">0.8s</span>
-              <span className="text-[10px] text-slate-500">42m</span>
+        {/* Card: Estado del Sistema */}
+        <div className="bg-panel rounded-xl border border-line p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Radio className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold text-on-surface">Estado del sistema</h3>
             </div>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              Todo operativo
+            </span>
           </div>
 
-          <div className="bg-surface-container rounded-xl p-3 border border-line/60">
-            <span className="text-[11px] text-slate-400 font-medium block">Cumplimiento SLA</span>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="text-lg font-black text-primary">100.0%</span>
-              <span className="material-symbols-outlined text-[16px] text-primary">verified</span>
+          {/* Servicios */}
+          <div className="space-y-2 pt-1">
+            <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
+                  <MessageSquare className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold text-on-surface">Canal de WhatsApp</h4>
+                  <p className="text-[11px] text-on-surface-variant">Mensajería bidireccional</p>
+                </div>
+              </div>
+              <span className="text-xs font-medium text-primary">Conectado</span>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {/* 8. Card: Salud de la Infraestructura (Idéntico a la Referencia) */}
-      <div className="bg-panel rounded-2xl border border-line/80 p-4 sm:p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">sensors</span>
-            <h3 className="text-sm sm:text-base font-bold text-white">Salud de la Infraestructura</h3>
-          </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-            Todo operativo
-          </span>
-        </div>
+            <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold text-on-surface">Sincronización de datos</h4>
+                  <p className="text-[11px] text-on-surface-variant">Actualizaciones en tiempo real</p>
+                </div>
+              </div>
+              <span className="text-xs font-medium text-primary">Activa</span>
+            </div>
 
-        {/* Servicios */}
-        <div className="space-y-2 pt-1">
-          {/* Servicio 1: Meta Cloud API */}
-          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[18px]">cell_tower</span>
+            <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold text-on-surface">Asistente inteligente</h4>
+                  <p className="text-[11px] text-on-surface-variant">Respuestas automáticas y agenda</p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">Meta Cloud API</h4>
-                <p className="text-[11px] text-slate-400">WhatsApp Webhooks</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-bold text-primary block">Conectado</span>
-              <span className="text-[11px] text-slate-500 font-mono">84ms</span>
-            </div>
-          </div>
-
-          {/* Servicio 2: Supabase DB */}
-          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[18px]">database</span>
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">Supabase DB</h4>
-                <p className="text-[11px] text-slate-400">PostgreSQL Realtime</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-bold text-primary block">Pool Activo</span>
-              <span className="text-[11px] text-slate-500 font-mono">18 conn</span>
-            </div>
-          </div>
-
-          {/* Servicio 3: GPT-4o Mini / Gemini AI */}
-          <div className="bg-surface-container rounded-xl p-3 border border-line/60 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-panel border border-line flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[18px]">psychology</span>
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">GPT-4o Mini</h4>
-                <p className="text-[11px] text-slate-400">Agente Conversacional</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-bold text-primary block">Streaming OK</span>
-              <span className="text-[11px] text-slate-500 font-mono">428ms</span>
+              <span className="text-xs font-medium text-primary">Operativo</span>
             </div>
           </div>
         </div>

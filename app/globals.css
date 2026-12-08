@@ -17,8 +17,8 @@
   --c-text-secondary: 82 82 91;   /* #52525B texto secundario */
   --c-text-muted: 113 113 122;    /* #71717A texto atenuado */
 
-  --c-accent: 16 185 129;         /* #10B981 esmeralda accesible en claro */
-  --c-accent-hover: 5 150 105;    /* #059669 hover esmeralda */
+  --c-accent: 5 150 105;          /* #059669 esmeralda profundo accesible en claro */
+  --c-accent-hover: 4 120 87;     /* #047857 hover esmeralda */
   --c-accent-fg: 255 255 255;     /* #FFFFFF texto sobre acento */
 
   --c-active-nav-bg: 24 24 27;    /* #18181B ítem activo en sidebar claro */
@@ -106,20 +106,15 @@ html:not(.dark) .text-sky-400 {
   color: #0369A1;
 }
 
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 18px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
+/* Selección de texto limpia y adaptable a modo claro / oscuro */
+::selection {
+  background-color: rgba(24, 24, 27, 0.14);
+  color: rgb(var(--c-text));
+}
+
+.dark ::selection {
+  background-color: rgba(244, 244, 245, 0.2);
+  color: rgb(var(--c-text));
 }
 
 ::-webkit-scrollbar {

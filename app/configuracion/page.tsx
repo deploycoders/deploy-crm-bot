@@ -224,11 +224,11 @@ export default function ConfiguracionPage() {
               Panel de Control & Inteligencia Artificial
             </p>
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Configuración del Asistente & Sistema
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
+            Configuración del Asistente y Sistema
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
-            Personaliza el comportamiento de la IA, gestiona la base de conocimiento de WhatsApp y audita la infraestructura.
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Personaliza el comportamiento del asistente, gestiona la base de conocimiento y tu canal de WhatsApp.
           </p>
         </div>
 
@@ -265,8 +265,8 @@ export default function ConfiguracionPage() {
               </p>
             </div>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 border border-emerald-500/30 rounded-lg px-2.5 py-1 bg-emerald-500/10 self-start sm:self-auto">
-            Sincronizado con Gemini
+          <span className="text-[11px] font-medium text-primary border border-primary/30 rounded-lg px-2.5 py-1 bg-primary/10 self-start sm:self-auto">
+            Asistente activo
           </span>
         </div>
 
@@ -294,7 +294,7 @@ export default function ConfiguracionPage() {
               type="text"
               value={config.companyName}
               onChange={(e) => setConfig({ ...config, companyName: e.target.value })}
-              placeholder="Ej: Deploy"
+              placeholder="Ej: Mi Empresa"
               className="w-full rounded-lg border border-line bg-ink/70 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none focus:border-signal/50 transition"
             />
           </div>
@@ -504,35 +504,35 @@ export default function ConfiguracionPage() {
         </div>
 
         {testResponse && (
-          <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap animate-in fade-in duration-200">
-            <p className="text-[11px] font-bold text-sky-300 uppercase tracking-wide mb-1">
-              Respuesta Generada por Gemini:
+          <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-xs text-on-surface leading-relaxed whitespace-pre-wrap animate-in fade-in duration-200">
+            <p className="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1">
+              Respuesta del asistente:
             </p>
             {testResponse}
           </div>
         )}
       </section>
 
-      {/* SECCIÓN: CREDENCIALES DE WHATSAPP DEL TENANT */}
-      <section className="rounded-xl border border-line bg-panel/80 p-5 sm:p-6 shadow-xl backdrop-blur-xl space-y-5">
+      {/* SECCIÓN: CREDENCIALES DE WHATSAPP */}
+      <section className="rounded-xl border border-line bg-panel/80 p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary border border-primary/30">
               <Phone className="size-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span>Canal de WhatsApp de la Organización</span>
-                <span className="text-primary font-mono text-xs font-normal">({activeTenant?.name || "Tenant Activo"})</span>
+              <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
+                <span>Canal de WhatsApp</span>
+                <span className="text-primary text-xs font-medium">({activeTenant?.name || "Cuenta activa"})</span>
               </h2>
-              <p className="text-xs text-slate-400">
-                Credenciales dedicadas de Meta Graph API v22.0 aisladas para esta organización.
+              <p className="text-xs text-on-surface-variant">
+                Credenciales de WhatsApp Business dedicadas para tu espacio de trabajo.
               </p>
             </div>
           </div>
 
-          <span className="text-[11px] font-mono text-emerald-400 border border-emerald-500/30 rounded-lg px-2.5 py-1 bg-emerald-500/10 self-start sm:self-auto">
-            {waMaskedToken ? "Token Configurado" : "Sin Token Dedicado"}
+          <span className="text-[11px] font-medium text-primary border border-primary/30 rounded-lg px-2.5 py-1 bg-primary/10 self-start sm:self-auto">
+            {waMaskedToken ? "Token configurado" : "Sin token dedicado"}
           </span>
         </div>
 
@@ -613,91 +613,91 @@ export default function ConfiguracionPage() {
         </form>
       </section>
 
-      {/* SECCIÓN 4: TELEMETRÍA Y ESTADO DE INFRAESTRUCTURA */}
+      {/* SECCIÓN 4: ESTADO DE SERVICIOS */}
       <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {/* WhatsApp Cloud API */}
-        <article className="rounded-xl border border-line bg-panel/70 p-5 shadow-xl backdrop-blur-xl space-y-4">
+        {/* Canal de WhatsApp */}
+        <article className="rounded-xl border border-line bg-panel p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="grid size-10 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
               <Phone className="size-5" />
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
               <CheckCircle2 className="size-3" />
               Conectado
             </span>
           </div>
 
           <div>
-            <h3 className="text-base font-semibold text-white">WhatsApp Cloud API</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Meta Graph API v22.0</p>
+            <h3 className="text-sm font-semibold text-on-surface">WhatsApp Business</h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">Canal de mensajería oficial</p>
           </div>
 
-          <div className="space-y-2 text-xs border-t border-line pt-3 text-slate-300">
+          <div className="space-y-2 text-xs border-t border-line pt-3 text-on-surface-variant">
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Transcripción Audio:</span>
-              <span className="text-emerald-400 font-semibold">Gemini Flash Activo</span>
+              <span>Notas de voz:</span>
+              <span className="text-primary font-medium">Transcripción activa</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Modo de Envío:</span>
-              <span className="text-emerald-400">Producción Directa</span>
+              <span>Envío directo:</span>
+              <span className="text-primary font-medium">Operativo</span>
             </div>
           </div>
         </article>
 
-        {/* Gemini Engine */}
-        <article className="rounded-xl border border-line bg-panel/70 p-5 shadow-xl backdrop-blur-xl space-y-4">
+        {/* Asistente Inteligente */}
+        <article className="rounded-xl border border-line bg-panel p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="grid size-10 place-items-center rounded-lg bg-signal/10 text-signal border border-signal/20">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
               <Sparkles className="size-5" />
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-signal/25 bg-signal/10 px-2.5 py-0.5 text-xs font-medium text-signal">
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
               <CheckCircle2 className="size-3" />
               Operativo
             </span>
           </div>
 
           <div>
-            <h3 className="text-base font-semibold text-white">Google Gemini Engine</h3>
-            <p className="text-xs text-slate-400 mt-0.5">SDK Oficial @google/genai</p>
+            <h3 className="text-sm font-semibold text-on-surface">Asistente Inteligente</h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">Atención y agenda automatizada</p>
           </div>
 
-          <div className="space-y-2 text-xs border-t border-line pt-3 text-slate-300">
+          <div className="space-y-2 text-xs border-t border-line pt-3 text-on-surface-variant">
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Modelo Activo:</span>
-              <span className="font-mono text-signal">gemini-3.1-flash-lite</span>
+              <span>Etiquetado automático:</span>
+              <span className="text-primary font-medium">Activo</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Ficha de Handoff:</span>
-              <span className="text-emerald-400">Automática con IA</span>
+              <span>Resumen de transferencia:</span>
+              <span className="text-primary font-medium">Habilitado</span>
             </div>
           </div>
         </article>
 
-        {/* Supabase Database */}
-        <article className="rounded-xl border border-line bg-panel/70 p-5 shadow-xl backdrop-blur-xl space-y-4">
+        {/* Sincronización */}
+        <article className="rounded-xl border border-line bg-panel p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="grid size-10 place-items-center rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
               <Database className="size-5" />
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
               <CheckCircle2 className="size-3" />
               Sincronizado
             </span>
           </div>
 
           <div>
-            <h3 className="text-base font-semibold text-white">Supabase Cloud</h3>
-            <p className="text-xs text-slate-400 mt-0.5">PostgreSQL + Realtime Channel</p>
+            <h3 className="text-sm font-semibold text-on-surface">Sincronización en vivo</h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">Actualización automática del panel</p>
           </div>
 
-          <div className="space-y-2 text-xs border-t border-line pt-3 text-slate-300">
+          <div className="space-y-2 text-xs border-t border-line pt-3 text-on-surface-variant">
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Tablas:</span>
-              <span className="text-white">contacts, conversations, messages</span>
+              <span>Módulos:</span>
+              <span className="text-on-surface font-medium">Chats, contactos y agenda</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-slate-400">Websockets:</span>
-              <span className="text-sky-400">Live Updates Activo</span>
+              <span>Estado de conexión:</span>
+              <span className="text-primary font-medium">Tiempo real</span>
             </div>
           </div>
         </article>

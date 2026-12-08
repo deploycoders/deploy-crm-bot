@@ -131,7 +131,7 @@ export default function ContactosPage() {
         (tId) => CRM_TAGS.find((t) => t.id === tId)?.name || tId
       ),
     }));
-    exportLeadsToCSV(exportable, `Contactos_Deploy_CRM_${new Date().toISOString().slice(0, 10)}.csv`);
+    exportLeadsToCSV(exportable, `Contactos_Wappy_${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
   const formatDate = (dateStr: string) => {
@@ -153,7 +153,7 @@ export default function ContactosPage() {
               Base de Datos de Leads
             </p>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
             Directorio de Contactos
           </h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -193,8 +193,8 @@ export default function ContactosPage() {
           <p className="text-sm font-semibold text-white">
             {filteredContacts.length} {filteredContacts.length === 1 ? "contacto encontrado" : "contactos encontrados"}
           </p>
-          <span className="text-xs text-slate-400">
-            Sincronizado con Supabase
+          <span className="text-xs text-on-surface-variant">
+            Sincronizado en tiempo real
           </span>
         </div>
 

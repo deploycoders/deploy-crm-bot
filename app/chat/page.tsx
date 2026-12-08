@@ -638,8 +638,8 @@ export default function ChatPage() {
         alert(data.error || "No se pudo enviar el mensaje.");
       } else {
         if (!data.whatsappDelivered) {
-          const detail = data.whatsappError?.error?.message || (typeof data.whatsappError === "string" ? data.whatsappError : "Meta rechazó el mensaje");
-          alert(`⚠️ El mensaje se guardó en el CRM, pero WhatsApp Cloud API no lo entregó:\n${detail}`);
+          const detail = data.whatsappError?.error?.message || (typeof data.whatsappError === "string" ? data.whatsappError : "WhatsApp rechazó el mensaje");
+          alert(`El mensaje se guardó, pero WhatsApp no pudo entregarlo:\n${detail}`);
         }
         // Auditar el envío
         audit("agent:message_sent", {
@@ -727,8 +727,8 @@ export default function ChatPage() {
 
       if (res.ok) {
         if (!data.whatsappDelivered) {
-          const detail = data.whatsappError?.error?.message || "WhatsApp Cloud API no pudo entregar el archivo.";
-          alert(`⚠️ Se guardó en el CRM pero falló la entrega en WhatsApp:\n${detail}`);
+          const detail = data.whatsappError?.error?.message || "WhatsApp no pudo entregar el archivo.";
+          alert(`Se guardó en el historial, pero falló la entrega en WhatsApp:\n${detail}`);
         }
         setShowMediaModal(false);
         setMediaUrl("");
@@ -1682,7 +1682,7 @@ export default function ChatPage() {
                               type="text"
                               value={mediaFilename}
                               onChange={(e) => setMediaFilename(e.target.value)}
-                              placeholder="Propuesta_Comercial_Deploy.pdf"
+                              placeholder="Propuesta_Comercial.pdf"
                               className="w-full rounded-xl border border-line bg-ink/70 px-3 py-2 text-white placeholder:text-slate-500 outline-none focus:border-signal/50"
                             />
                           </div>
@@ -1730,7 +1730,7 @@ export default function ChatPage() {
                   Ninguna conversación seleccionada
                 </h3>
                 <p className="mt-1 text-xs text-slate-500 max-w-sm">
-                  Selecciona un chat de la lista para ver los mensajes y responder a los clientes de Deploy.
+                  Selecciona un chat de la lista para ver los mensajes y responder a tus clientes.
                 </p>
               </div>
             </div>

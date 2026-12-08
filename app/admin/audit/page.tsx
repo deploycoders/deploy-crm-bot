@@ -191,9 +191,9 @@ export default function AuditLogPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-signal mb-1">
               Sistema de Seguridad
             </p>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-              <ClipboardList className="size-6 text-signal" />
-              Audit Log
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-on-surface flex items-center gap-2">
+              <ClipboardList className="size-5 text-signal" />
+              Auditoría
             </h1>
             <p className="text-sm text-slate-400 mt-0.5">
               Registro completo de acciones del equipo de asesores
@@ -380,8 +380,8 @@ export default function AuditLogPage() {
         <div className="flex items-center gap-2 text-[11px] text-slate-600">
           <CheckCircle2 className="size-3.5 text-emerald-500/60" />
           <span>
-            Los eventos locales se guardan en este navegador.
-            {isSuperAdmin && " Los eventos del servidor se persisten en Supabase (tabla audit_log)."}
+            Los eventos de actividad se registran automáticamente.
+            {isSuperAdmin && " El historial completo se conserva de forma segura en el servidor."}
           </span>
         </div>
       </div>

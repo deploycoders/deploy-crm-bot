@@ -299,66 +299,66 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             )}
           </div>
 
-          {/* Selector Compacto de Organización */}
-          <div className={`px-3 pt-3 pb-2 shrink-0 ${collapsed ? "px-2" : ""}`} ref={dropdownRef}>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
-                title={activeTenant?.name || "Seleccionar organización"}
-                className={`w-full flex items-center rounded-[10px] bg-panel hover:bg-surface-container border border-line transition-colors text-left ${
-                  collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
-                  {!collapsed && (
-                    <span className="text-xs font-medium text-on-surface truncate">
-                      {activeTenant?.name || "Sin organización"}
-                    </span>
-                  )}
-                </div>
-                {!collapsed && (
-                  <ChevronsUpDown className="w-3.5 h-3.5 text-outline shrink-0" />
-                )}
-              </button>
-
-              {isOrgDropdownOpen && (
-                <div
-                  className={`absolute top-full mt-1.5 bg-panel border border-line rounded-xl shadow-lg p-1.5 z-50 ${
-                    collapsed ? "left-0 w-56" : "left-0 right-0"
+          {/* Selector Compacto de Organización (Solo SuperAdmin) */}
+          {isSuperAdmin && (
+            <div className={`px-3 pt-3 pb-2 shrink-0 ${collapsed ? "px-2" : ""}`} ref={dropdownRef}>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
+                  title={activeTenant?.name || "Seleccionar organización"}
+                  className={`w-full flex items-center rounded-[10px] bg-panel hover:bg-surface-container border border-line transition-colors text-left ${
+                    collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
                   }`}
                 >
-                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-outline mb-1">
-                    Organizaciones
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Building2 className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
+                    {!collapsed && (
+                      <span className="text-xs font-medium text-on-surface truncate">
+                        {activeTenant?.name || "Sin organización"}
+                      </span>
+                    )}
                   </div>
-                  <div className="max-h-44 overflow-y-auto space-y-0.5">
-                    {tenants.map((t) => {
-                      const isSelected = t.id === activeTenant?.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => {
-                            setActiveTenant(t);
-                            setIsOrgDropdownOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${
-                            isSelected
-                              ? "bg-surface-container-high text-on-surface font-medium"
-                              : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                          }`}
-                        >
-                          <span className="truncate">{t.name}</span>
-                          <span className="text-[10px] capitalize text-outline ml-2 shrink-0">
-                            {t.role}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {!collapsed && (
+                    <ChevronsUpDown className="w-3.5 h-3.5 text-outline shrink-0" />
+                  )}
+                </button>
 
-                  {isSuperAdmin && (
+                {isOrgDropdownOpen && (
+                  <div
+                    className={`absolute top-full mt-1.5 bg-panel border border-line rounded-xl shadow-lg p-1.5 z-50 ${
+                      collapsed ? "left-0 w-56" : "left-0 right-0"
+                    }`}
+                  >
+                    <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-outline mb-1">
+                      Organizaciones
+                    </div>
+                    <div className="max-h-44 overflow-y-auto space-y-0.5">
+                      {tenants.map((t) => {
+                        const isSelected = t.id === activeTenant?.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveTenant(t);
+                              setIsOrgDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${
+                              isSelected
+                                ? "bg-surface-container-high text-on-surface font-medium"
+                                : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                            }`}
+                          >
+                            <span className="truncate">{t.name}</span>
+                            <span className="text-[10px] capitalize text-outline ml-2 shrink-0">
+                              {t.role}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <div className="mt-1.5 pt-1.5 border-t border-line">
                       <Link
                         href="/admin/tenants"
@@ -372,11 +372,11 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                         <span className="text-[10px] font-mono text-outline">SaaS</span>
                       </Link>
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Navegación Agrupada */}
           <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">

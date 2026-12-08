@@ -18,6 +18,7 @@ import {
   DollarSign,
   Layers,
   ArrowUpDown,
+  X,
 } from "lucide-react";
 
 interface CatalogItem {
@@ -233,7 +234,7 @@ export default function CatalogoPage() {
               <span className="p-2 rounded-xl bg-primary/15 text-primary border border-primary/30">
                 <Package className="w-5 h-5" />
               </span>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
                 Catálogo de Productos y Servicios
               </h1>
             </div>
@@ -482,10 +483,12 @@ export default function CatalogoPage() {
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-white"
+                aria-label="Cerrar modal"
+                className="size-8 rounded-lg border border-line bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

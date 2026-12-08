@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Bot,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -293,7 +294,7 @@ export default function PipelinePage() {
       createdAt: l.createdAt,
       tags: l.tags.map((tId) => CRM_TAGS.find((t) => t.id === tId)?.name || tId),
     }));
-    exportLeadsToCSV(exportable, `Pipeline_Deploy_CRM_${new Date().toISOString().slice(0, 10)}.csv`);
+    exportLeadsToCSV(exportable, `Pipeline_Wappy_${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
   return (
@@ -307,7 +308,7 @@ export default function PipelinePage() {
               Gestión Comercial & Pipeline
             </p>
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">
             Tablero Kanban de Ventas
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
@@ -512,13 +513,14 @@ export default function PipelinePage() {
                                   key={t.id}
                                   type="button"
                                   onClick={() => handleToggleTag(lead.contactId, t.id)}
-                                  className={`text-left text-[10px] px-2 py-1 rounded font-medium transition ${
+                                  className={`flex items-center justify-between gap-1 text-left text-[10px] px-2 py-1 rounded font-medium transition ${
                                     lead.tags.includes(t.id)
                                       ? `${t.bgClass} ${t.textClass} font-bold`
-                                      : "hover:bg-white/10 text-slate-300"
+                                      : "hover:bg-surface-container text-on-surface-variant"
                                   }`}
                                 >
-                                  #{t.name} {lead.tags.includes(t.id) ? "✓" : ""}
+                                  <span className="truncate">#{t.name}</span>
+                                  {lead.tags.includes(t.id) && <Check className="w-3 h-3 shrink-0" />}
                                 </button>
                               ))}
                             </div>
