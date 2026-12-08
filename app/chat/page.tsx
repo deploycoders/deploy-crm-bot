@@ -1779,7 +1779,7 @@ export default function ChatPage() {
                 </div>
 
                 {/* Acciones directas */}
-                <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="mt-4 flex flex-col gap-2">
                   <a
                     href={`https://wa.me/${(activeConversation.contacts?.phone || "").replace(
                       /[^0-9]/g,
