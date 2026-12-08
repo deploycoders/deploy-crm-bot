@@ -232,12 +232,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initSession();
 
     // Escuchar cambios de autenticación en Supabase
+    // IMPORTANTE: Nunca hacer `await` a queries de Supabase directamente dentro de
+    // onAuthStateChange (causa deadlock con navigator.locks durante signInWithPassword).
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session?.user) {
-        const { authUser } = await syncTenantsForUser(session.user);
-        saveSession(authUser, session.access_token);
+        const sbUser = session.user;
+        const accessToken = session.access_token;
+        setTimeout(() => {
+          if (!mounted) return;
+          syncTenantsForUser(sbUser)
+            .then(({ authUser }) => {
+              if (mounted) saveSession(authUser, accessToken);
+            })
+            .catch((err) => {
+              console.warn("Error sincronizando tenants tras SIGNED_IN:", err);
+            });
+        }, 0);
       } else if (event === "SIGNED_OUT") {
         clearSession();
         setUser(null);
@@ -267,28 +279,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         const msg =
           error.message === "Invalid login credentials"
-            ? "Correo o contraseña incorrectos. Verifica tus credenciales de Supabase."
+            ? "Correo o contraseña incorrectos. Verifica tus credenciales."
             : error.message;
         return { success: false, error: msg };
       }
 
       if (data?.user) {
-        const { authUser } = await syncTenantsForUser(data.user);
+        // Sincronizar tenants con timeout de seguridad para nunca congelar el login
+        let authUser: AuthUser;
+        try {
+          const synced = await Promise.race([
+            syncTenantsForUser(data.user),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+          ]);
+          authUser = synced ? synced.authUser : mapSupabaseUserToAuthUser(data.user, null, []);
+        } catch {
+          authUser = mapSupabaseUserToAuthUser(data.user, null, []);
+        }
+
+        setUser(authUser);
         saveSession(authUser, data.session?.access_token);
 
-        startTransition(() => {
-          router.push("/");
-          router.refresh();
-        });
+        if (typeof window !== "undefined") {
+          window.location.assign("/");
+        } else {
+          startTransition(() => {
+            router.replace("/");
+            router.refresh();
+          });
+        }
 
         return { success: true };
       }
 
-      return { success: false, error: "No se pudo obtener información del usuario desde Supabase." };
+      return { success: false, error: "No se pudo obtener información del usuario." };
     } catch (err: any) {
       return {
         success: false,
-        error: err?.message || "Error al conectar con los servidores de Supabase Auth.",
+        error: err?.message || "Error al conectar con el servidor de autenticación.",
       };
     }
   };
@@ -303,10 +331,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setTenants([]);
       setActiveTenantState(null);
-      startTransition(() => {
-        router.push("/login");
-        router.refresh();
-      });
+      if (typeof window !== "undefined") {
+        window.location.assign("/login");
+      } else {
+        startTransition(() => {
+          router.push("/login");
+          router.refresh();
+        });
+      }
     }
   };
 
