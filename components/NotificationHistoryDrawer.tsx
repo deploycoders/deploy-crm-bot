@@ -21,6 +21,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/notificationHistory";
+import { useAuth } from "@/context/AuthContext";
 
 interface NotificationHistoryDrawerProps {
   open: boolean;
@@ -48,6 +49,7 @@ function formatRelativeTime(timestamp: number): string {
 export function NotificationHistoryDrawer({ open, onClose }: NotificationHistoryDrawerProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { activeTenant } = useAuth();
 
   const [items, setItems] = useState<NotificationHistoryItem[]>([]);
   const [filter, setFilter] = useState<FilterTab>("all");
@@ -68,7 +70,7 @@ export function NotificationHistoryDrawer({ open, onClose }: NotificationHistory
     if (!open) return;
     let active = true;
     setSyncing(true);
-    hydrateRecentNotificationsFromDB()
+    hydrateRecentNotificationsFromDB(activeTenant?.id)
       .then((list) => {
         if (active) setItems(list);
       })
@@ -78,7 +80,7 @@ export function NotificationHistoryDrawer({ open, onClose }: NotificationHistory
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, activeTenant?.id]);
 
   // Cerrar con Escape
   useEffect(() => {
@@ -91,6 +93,16 @@ export function NotificationHistoryDrawer({ open, onClose }: NotificationHistory
   }, [open, onClose]);
 
   const unreadCount = useMemo(() => items.filter((i) => !i.read).length, [items]);
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      unread: unreadCount,
+      handoff: items.filter((i) => i.type === "handoff").length,
+      message: items.filter((i) => i.type === "message").length,
+      appointment: items.filter((i) => i.type === "appointment").length,
+    }),
+    [items, unreadCount]
+  );
 
   const filteredItems = useMemo(() => {
     if (filter === "unread") return items.filter((i) => !i.read);
@@ -103,7 +115,7 @@ export function NotificationHistoryDrawer({ open, onClose }: NotificationHistory
   const handleRefresh = async () => {
     setSyncing(true);
     try {
-      const list = await hydrateRecentNotificationsFromDB();
+      const list = await hydrateRecentNotificationsFromDB(activeTenant?.id);
       setItems(list);
     } finally {
       setSyncing(false);
@@ -131,23 +143,23 @@ export function NotificationHistoryDrawer({ open, onClose }: NotificationHistory
   if (!open) return null;
 
   const tabs: { key: FilterTab; label: string }[] = [
-    { key: "all", label: "Todas" },
-    { key: "unread", label: unreadCount > 0 ? `Sin leer (${unreadCount})` : "Sin leer" },
-    { key: "handoff", label: "Asesor" },
-    { key: "message", label: "Mensajes" },
-    { key: "appointment", label: "Citas" },
+    { key: "all", label: `Todas (${counts.all})` },
+    { key: "unread", label: counts.unread > 0 ? `Sin leer (${counts.unread})` : "Sin leer" },
+    { key: "handoff", label: counts.handoff > 0 ? `Asesor (${counts.handoff})` : "Asesor" },
+    { key: "message", label: counts.message > 0 ? `Mensajes (${counts.message})` : "Mensajes" },
+    { key: "appointment", label: counts.appointment > 0 ? `Citas (${counts.appointment})` : "Citas" },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[70] flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-black/55 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
       />
 
       {/* Drawer */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-line bg-background shadow-2xl">
+      <aside className="relative z-10 flex h-[100dvh] w-full max-w-md flex-col border-l border-line bg-background shadow-2xl pb-[env(safe-area-inset-bottom)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div className="flex items-center gap-2.5">

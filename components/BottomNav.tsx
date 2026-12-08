@@ -5,15 +5,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Calendar,
+  Kanban,
   LayoutDashboard,
+  Menu,
   MessageSquare,
-  Package,
-  Settings,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 
-export function BottomNav() {
+interface BottomNavProps {
+  onOpenMenu?: () => void;
+  menuOpen?: boolean;
+}
+
+export function BottomNav({ onOpenMenu, menuOpen = false }: BottomNavProps) {
   const pathname = usePathname();
   const { activeTenant } = useAuth();
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -50,9 +55,15 @@ export function BottomNav() {
       isActive: pathname.startsWith("/chat"),
     },
     { href: "/citas", label: "Agenda", icon: Calendar, isActive: pathname.startsWith("/citas") },
-    { href: "/catalogo", label: "Catálogo", icon: Package, isActive: pathname.startsWith("/catalogo") },
-    { href: "/configuracion", label: "Ajustes", icon: Settings, isActive: pathname.startsWith("/configuracion") },
+    { href: "/pipeline", label: "Pipeline", icon: Kanban, isActive: pathname.startsWith("/pipeline") },
   ];
+
+  const isSecondaryRoute =
+    pathname.startsWith("/contactos") ||
+    pathname.startsWith("/catalogo") ||
+    pathname.startsWith("/equipo") ||
+    pathname.startsWith("/configuracion") ||
+    pathname.startsWith("/admin");
 
   return (
     <nav
@@ -62,7 +73,7 @@ export function BottomNav() {
       <div className="flex items-center justify-around max-w-md mx-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = item.isActive;
+          const active = item.isActive && !menuOpen;
           return (
             <Link
               key={item.href}
@@ -83,6 +94,22 @@ export function BottomNav() {
             </Link>
           );
         })}
+
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-label="Abrir menú completo"
+          className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors select-none ${
+            menuOpen || isSecondaryRoute
+              ? "text-primary"
+              : "text-on-surface-variant hover:text-on-surface"
+          }`}
+        >
+          <div className="relative flex items-center justify-center">
+            <Menu className="w-5 h-5" />
+          </div>
+          <span className="text-[10px] mt-1 font-medium">Menú</span>
+        </button>
       </div>
     </nav>
   );

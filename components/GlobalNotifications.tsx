@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
 import {
   playMessageChime,
   playHandoffAlert,
@@ -43,6 +44,7 @@ export interface InAppNotification {
 export function GlobalNotifications() {
   const router = useRouter();
   const pathname = usePathname();
+  const { activeTenant } = useAuth();
 
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [soundOn, setSoundOn] = useState<boolean>(true);
@@ -303,17 +305,23 @@ export function GlobalNotifications() {
       )
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "appointments" },
+        { event: "*", schema: "public", table: "tenant_appointments" },
         (payload) => {
-          const appt = payload.new as {
-            id: string;
-            client_name?: string;
-            client_phone?: string;
+          const appt = (payload.new || payload.old) as {
+            id?: string;
+            tenant_id?: string;
+            patient_name?: string;
+            patient_phone?: string;
+            title?: string;
             reason?: string;
-            start_time?: string;
+            status?: string;
+            start_at?: string;
           };
-          const startLabel = appt.start_time
-            ? new Date(appt.start_time).toLocaleString("es-VE", {
+          if (!appt?.id) return;
+          if (activeTenant?.id && appt.tenant_id && appt.tenant_id !== activeTenant.id) return;
+
+          const startLabel = appt.start_at
+            ? new Date(appt.start_at).toLocaleString("es-VE", {
                 day: "2-digit",
                 month: "short",
                 hour: "2-digit",
@@ -321,27 +329,37 @@ export function GlobalNotifications() {
               })
             : "";
 
+          const statusMap: Record<string, string> = {
+            scheduled: "Agendada",
+            confirmed: "Confirmada",
+            rescheduled: "Reprogramada",
+            cancelled: "Cancelada",
+            completed: "Completada",
+          };
+          const statusLabel = statusMap[appt.status || ""] || "Actualizada";
+
           pushNotificationToHistory({
             id: `db-appt-${appt.id}`,
             type: "appointment",
-            title: `Nueva cita: ${appt.client_name || appt.client_phone || "Cliente"}`,
-            subtitle: startLabel || appt.client_phone || undefined,
-            body: appt.reason || "Cita agendada en el sistema.",
+            title: `Cita (${statusLabel}): ${appt.patient_name || appt.patient_phone || "Cliente"}`,
+            subtitle: [startLabel, appt.patient_phone].filter(Boolean).join(" • ") || undefined,
+            body: appt.reason || appt.title || "Cita registrada en agenda.",
             appointmentId: appt.id,
             href: "/citas",
+            read: false,
             createdAt: Date.now(),
           });
         }
       )
       .subscribe();
 
-    // Hidratar histórico reciente al montar
-    hydrateRecentNotificationsFromDB();
+    // Hidratar histórico reciente al montar o cambiar de organización
+    hydrateRecentNotificationsFromDB(activeTenant?.id);
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [sendDesktopNotification]);
+  }, [sendDesktopNotification, activeTenant?.id]);
 
   // Temporizador para auto-descartar notificaciones (6s para mensajes, 12s para handoff)
   useEffect(() => {

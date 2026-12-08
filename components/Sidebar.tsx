@@ -22,6 +22,7 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
@@ -38,6 +39,8 @@ import {
 interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 interface NavItem {
@@ -53,7 +56,12 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
+export function Sidebar({
+  collapsed,
+  onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
+}: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, tenants, activeTenant, setActiveTenant } = useAuth();
   const [handoffCount, setHandoffCount] = useState<number>(0);
@@ -66,6 +74,20 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   // Selector de Organización
   const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseMobile?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
+  useEffect(() => {
+    onCloseMobile?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -525,6 +547,196 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           )}
         </div>
       </aside>
+
+      {/* Menú Lateral Deslizable Móvil (todas las secciones) */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[70] flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            onClick={onCloseMobile}
+          />
+          <aside
+            aria-label="Menú principal móvil"
+            className="relative z-10 flex h-[100dvh] w-[280px] max-w-[85vw] flex-col justify-between bg-surface-container-lowest border-r border-line shadow-2xl pb-[env(safe-area-inset-bottom)]"
+          >
+            <div className="flex flex-col min-h-0 flex-1">
+              {/* Header móvil con Logo + Cerrar */}
+              <div className="h-14 flex items-center justify-between px-4 border-b border-line shrink-0">
+                <Link
+                  href="/"
+                  onClick={onCloseMobile}
+                  className="flex items-center gap-2.5 min-w-0"
+                >
+                  <WappyLogo variant="wordmark" className="h-5 w-auto shrink-0" />
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-[10px] font-medium text-primary shrink-0">
+                    <span className="size-1.5 rounded-full bg-primary" />
+                    LIVE
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Cerrar menú"
+                  className="size-8 rounded-lg border border-line bg-panel flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Selector de Organización en móvil (Solo SuperAdmin) */}
+              {isSuperAdmin && tenants.length > 0 && (
+                <div className="px-3 pt-3 pb-1 shrink-0">
+                  <label className="px-1 text-[10px] font-medium uppercase tracking-wider text-outline block mb-1.5">
+                    Organización activa
+                  </label>
+                  <select
+                    value={activeTenant?.id || ""}
+                    onChange={(e) => {
+                      const next = tenants.find((t) => t.id === e.target.value);
+                      if (next) setActiveTenant(next);
+                    }}
+                    className="w-full rounded-[10px] border border-line bg-panel px-2.5 py-2 text-xs text-on-surface outline-none focus:border-primary"
+                  >
+                    {tenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Todas las opciones agrupadas */}
+              <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+                {navGroups.map((group) => (
+                  <div key={group.title} className="space-y-1">
+                    <p className="px-2.5 text-[11px] font-medium text-outline tracking-wide">
+                      {group.title}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = item.activeMatch(pathname);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={onCloseMobile}
+                            className={`flex items-center justify-between px-2.5 py-2 rounded-[10px] text-sm transition-colors ${
+                              active
+                                ? "bg-active-nav text-active-nav-fg font-medium"
+                                : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Icon
+                                className={`w-4 h-4 shrink-0 ${
+                                  active ? "text-active-nav-fg" : "text-outline"
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </div>
+                            {item.badge && (
+                              <span
+                                className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${
+                                  active
+                                    ? "bg-active-nav-fg/15 text-active-nav-fg"
+                                    : "bg-surface-container text-on-surface-variant"
+                                }`}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+            </div>
+
+            {/* Pie del menú móvil */}
+            <div className="p-3 border-t border-line space-y-2.5 shrink-0">
+              {handoffCount > 0 && (
+                <Link
+                  href="/chat"
+                  onClick={onCloseMobile}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-[10px] bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 text-xs"
+                >
+                  <span className="truncate font-medium">
+                    {handoffCount} esperando asesor
+                  </span>
+                  <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
+                </Link>
+              )}
+
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
+                    {userInitials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-on-surface truncate leading-tight">
+                      {userName}
+                    </p>
+                    <p className="text-[11px] text-outline truncate leading-tight mt-0.5">
+                      {user?.email || "Usuario"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    onCloseMobile?.();
+                    logout();
+                  }}
+                  type="button"
+                  title="Cerrar sesión"
+                  aria-label="Cerrar sesión"
+                  className="size-8 rounded-lg flex items-center justify-center text-outline hover:text-error hover:bg-surface-container transition-colors shrink-0"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-line px-1 text-xs text-outline">
+                <button
+                  onClick={toggleSound}
+                  type="button"
+                  className="flex items-center gap-1.5 hover:text-on-surface transition-colors"
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="w-3.5 h-3.5 text-primary" />
+                  ) : (
+                    <VolumeX className="w-3.5 h-3.5" />
+                  )}
+                  <span>Sonido</span>
+                </button>
+
+                <button
+                  onClick={togglePush}
+                  type="button"
+                  disabled={pushPermission === "denied"}
+                  className={`flex items-center gap-1.5 transition-colors ${
+                    pushNotifEnabled
+                      ? "text-primary"
+                      : pushPermission === "denied"
+                      ? "opacity-40 cursor-not-allowed"
+                      : "hover:text-on-surface"
+                  }`}
+                >
+                  {pushNotifEnabled ? (
+                    <Bell className="w-3.5 h-3.5" />
+                  ) : (
+                    <BellOff className="w-3.5 h-3.5" />
+                  )}
+                  <span>Avisos</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 }

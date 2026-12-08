@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bot, ChevronRight, Moon, Sun } from "lucide-react";
+import { Bell, ChevronRight, Menu, Moon, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Sidebar } from "@/components/Sidebar";
@@ -23,6 +23,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
@@ -116,8 +117,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         onClose={() => setNotifDrawerOpen(false)}
       />
       <div className="min-h-screen bg-background text-on-surface">
-        {/* Sidebar colapsable */}
-        <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
+        {/* Sidebar colapsable + Drawer móvil */}
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebar}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
 
         {/* Contenido principal adaptativo al ancho del sidebar */}
         <div
@@ -133,6 +139,14 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Abrir menú de navegación"
+                className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
               <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center p-1.5 shrink-0">
                 <WappyLogo variant="icon" className="h-4 w-auto" />
               </div>
@@ -245,7 +259,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navegación inferior móvil */}
-        <BottomNav />
+        <BottomNav
+          onOpenMenu={() => setMobileMenuOpen(true)}
+          menuOpen={mobileMenuOpen}
+        />
       </div>
     </>
   );
