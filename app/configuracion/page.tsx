@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
+  Bell,
   BellRing,
   Bot,
   Check,
@@ -725,9 +727,10 @@ export default function ConfiguracionPage() {
                 onClick={() => {
                   initAudio().then(() => playMessageChime());
                 }}
-                className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400 hover:bg-emerald-500/20 transition"
+                className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400 hover:bg-emerald-500/20 transition"
               >
-                🔔 Probar Chime
+                <Bell className="w-3 h-3" />
+                <span>Probar Chime</span>
               </button>
             </div>
             <div className="flex items-center justify-between py-1">
@@ -737,9 +740,10 @@ export default function ConfiguracionPage() {
                 onClick={() => {
                   initAudio().then(() => playHandoffAlert());
                 }}
-                className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 transition"
+                className="inline-flex items-center gap-1.5 rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 transition"
               >
-                🚨 Probar Alerta
+                <AlertTriangle className="w-3 h-3" />
+                <span>Probar Alerta</span>
               </button>
             </div>
           </div>

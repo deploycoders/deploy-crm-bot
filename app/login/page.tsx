@@ -186,11 +186,11 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-outline">
-          <span>🔒 Supabase Auth</span>
+          <span>Supabase Auth</span>
           <span>•</span>
           <span>Acceso Protegido</span>
           <span>•</span>
-          <span>Deploy AI Cockpit</span>
+          <span>SalesBot CRM</span>
         </div>
       </div>
     </div>

@@ -5,15 +5,21 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
+  Bot,
   CheckCircle2,
   ClipboardList,
   Clock,
   Download,
+  FileText,
   Filter,
+  KeyRound,
+  LogOut,
   MessageSquare,
   RefreshCw,
   Search,
+  Settings,
   Shield,
+  Tag,
   Trash2,
   User,
 } from "lucide-react";
@@ -28,19 +34,19 @@ import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/context/AuthContext";
 import { tenantRequestHeaders } from "@/lib/tenantClient";
 
-const ACTION_ICONS: Partial<Record<AuditAction, string>> = {
-  "agent:message_sent": "💬",
-  "agent:takeover": "🛡️",
-  "agent:handover_to_ai": "🤖",
-  "agent:resolved": "✅",
-  "agent:tag_added": "🏷️",
-  "agent:tag_removed": "🗑️",
-  "agent:lead_assigned": "👤",
-  "agent:note_saved": "📝",
-  "agent:export_csv": "📊",
-  "agent:pipeline_stage_changed": "⚙️",
-  "auth:login": "🔑",
-  "auth:logout": "🚪",
+const ACTION_ICONS: Partial<Record<AuditAction, React.ComponentType<{ className?: string }>>> = {
+  "agent:message_sent": MessageSquare,
+  "agent:takeover": Shield,
+  "agent:handover_to_ai": Bot,
+  "agent:resolved": CheckCircle2,
+  "agent:tag_added": Tag,
+  "agent:tag_removed": Trash2,
+  "agent:lead_assigned": User,
+  "agent:note_saved": FileText,
+  "agent:export_csv": Download,
+  "agent:pipeline_stage_changed": Settings,
+  "auth:login": KeyRound,
+  "auth:logout": LogOut,
 };
 
 const ACTION_COLORS: Partial<Record<AuditAction, string>> = {
@@ -312,7 +318,7 @@ export default function AuditLogPage() {
               </div>
 
               {filtered.map((event) => {
-                const icon = ACTION_ICONS[event.action] || "📋";
+                const IconComp = ACTION_ICONS[event.action] || ClipboardList;
                 const colorCls =
                   ACTION_COLORS[event.action] ||
                   "text-slate-300 border-slate-500/30 bg-slate-500/10";
@@ -327,7 +333,7 @@ export default function AuditLogPage() {
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium ${colorCls}`}
                       >
-                        <span>{icon}</span>
+                        <IconComp className="w-3 h-3 shrink-0" />
                         <span>{formatAuditAction(event.action)}</span>
                       </span>
                     </div>

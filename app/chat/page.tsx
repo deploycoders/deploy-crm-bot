@@ -1419,7 +1419,8 @@ export default function ChatPage() {
                                 rel="noopener noreferrer"
                                 className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition"
                               >
-                                <span>📄 Ver / Descargar Documento</span>
+                                <FileText className="w-3.5 h-3.5" />
+                                <span>Ver / Descargar Documento</span>
                               </a>
                             )}
 
