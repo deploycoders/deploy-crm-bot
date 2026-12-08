@@ -13,7 +13,7 @@ export interface ExportableLead {
 /**
  * Exporta una lista de leads a un archivo CSV compatible con Microsoft Excel (con BOM UTF-8)
  */
-export function exportLeadsToCSV(leads: ExportableLead[], filename = "Leads_SalesBot_CRM.csv") {
+export function exportLeadsToCSV(leads: ExportableLead[], filename = "Leads_Wappy.csv") {
   if (!leads || leads.length === 0) {
     alert("No hay leads para exportar.");
     return;

@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { WappyLogo } from "@/components/WappyLogo";
 import { playMessageChime, initAudio } from "@/lib/sound";
 import { tenantRequestHeaders } from "@/lib/tenantClient";
 import {
@@ -305,33 +306,35 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
               collapsed ? "justify-center px-2" : "justify-between px-4"
             }`}
           >
-            {!collapsed && (
-              <Link href="/" className="flex items-center gap-2 min-w-0 group">
-                <div className="size-7 rounded-lg bg-panel border border-line flex items-center justify-center text-primary shrink-0">
-                  <Bot className="w-4 h-4" />
-                </div>
-                <span className="font-semibold text-[13px] text-on-surface tracking-tight truncate">
-                  SalesBot CRM
-                </span>
+            {!collapsed ? (
+              <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
+                <WappyLogo variant="wordmark" className="h-5 w-auto shrink-0" />
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-[10px] font-medium text-primary shrink-0">
                   <span className="size-1.5 rounded-full bg-primary" />
                   LIVE
                 </span>
               </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                title="Expandir barra lateral"
+                className="size-8 rounded-lg flex items-center justify-center hover:bg-surface-container transition-colors"
+              >
+                <WappyLogo variant="icon" className="h-4 w-auto" />
+              </button>
             )}
 
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
-              className="size-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="w-4 h-4" />
-              ) : (
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                title="Colapsar barra lateral"
+                className="size-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+              >
                 <PanelLeftClose className="w-4 h-4" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
 
           {/* Selector Compacto de Organización */}

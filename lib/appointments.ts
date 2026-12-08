@@ -618,7 +618,7 @@ export async function bookAppointment(params: {
         `Motivo: ${cleanReason}\n` +
         `Urgente: ${params.isUrgent ? "Sí" : "No"}\n` +
         (params.notes ? `Notas: ${params.notes}\n` : "") +
-        `Agendado automáticamente por SalesBot CRM`,
+        `Agendado automáticamente por Wappy`,
       location: settings.location_address || undefined,
       startIso: startDate.toISOString(),
       endIso: endDate.toISOString(),
@@ -712,7 +712,7 @@ export async function updateAppointmentDetails(params: {
         `Motivo: ${nextReason}\n` +
         `Urgente: ${existing.is_urgent ? "Sí" : "No"}\n` +
         (params.notes || existing.notes ? `Notas: ${params.notes || existing.notes}\n` : "") +
-        `Actualizado por SalesBot CRM`,
+        `Actualizado por Wappy`,
     });
   }
 

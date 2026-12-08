@@ -5,8 +5,8 @@ import { AuthShell } from "@/components/AuthShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SalesBot CRM",
-  description: "CRM para gestión de conversaciones de WhatsApp, agenda, catálogo y ventas automatizadas.",
+  title: "Wappy",
+  description: "Wappy — CRM para gestión de conversaciones de WhatsApp, agenda, catálogo y ventas automatizadas.",
 };
 
 const themeInitScript = `

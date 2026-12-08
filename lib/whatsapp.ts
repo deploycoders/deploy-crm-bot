@@ -297,7 +297,7 @@ export async function downloadWhatsAppMedia(
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
-        "User-Agent": "SalesBot-CRM/1.0",
+        "User-Agent": "Wappy-CRM/1.0",
       },
     });
 

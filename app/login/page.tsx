@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Bot, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { WappyLogo } from "@/components/WappyLogo";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -33,18 +34,11 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface">
       <div className="w-full max-w-sm space-y-6">
         {/* Marca */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="size-11 rounded-xl border border-line bg-panel flex items-center justify-center text-primary">
-            <Bot className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-on-surface">
-              SalesBot CRM
-            </h1>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Inicia sesión para acceder a tu espacio de trabajo
-            </p>
-          </div>
+        <div className="flex flex-col items-center text-center space-y-3">
+          <WappyLogo variant="wordmark" className="h-8 w-auto" />
+          <p className="text-xs text-on-surface-variant">
+            Inicia sesión para acceder a tu espacio de trabajo
+          </p>
         </div>
 
         {/* Tarjeta de Login */}

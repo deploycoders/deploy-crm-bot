@@ -255,7 +255,7 @@ export default function DashboardPage() {
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line shadow-sm">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
           <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300">
-            DATOS EN VIVO • DEPLOY COCKPIT
+            DATOS EN VIVO • WAPPY
           </span>
         </div>
 

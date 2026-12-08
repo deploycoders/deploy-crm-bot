@@ -9,6 +9,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { NotificationHistoryDrawer } from "@/components/NotificationHistoryDrawer";
+import { WappyLogo } from "@/components/WappyLogo";
 import {
   getUnreadNotificationCount,
   NOTIFICATIONS_UPDATED_EVENT,
@@ -72,11 +73,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
-        <div className="size-11 rounded-xl border border-line bg-panel grid place-items-center">
-          <Bot className="w-5 h-5 text-primary animate-pulse" />
+        <div className="size-12 rounded-xl border border-line bg-panel grid place-items-center p-2.5">
+          <WappyLogo variant="icon" className="h-5 w-auto animate-pulse" />
         </div>
-        <p className="mt-4 text-sm font-medium text-on-surface">SalesBot CRM</p>
-        <p className="mt-1 text-xs text-on-surface-variant">Cargando espacio de trabajo...</p>
+        <div className="mt-4">
+          <WappyLogo variant="wordmark" className="h-5 w-auto mx-auto" />
+        </div>
+        <p className="mt-2 text-xs text-on-surface-variant">Cargando espacio de trabajo...</p>
       </div>
     );
   }
@@ -130,8 +133,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-primary shrink-0">
-                <Bot className="w-4 h-4" />
+              <div className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center p-1.5 shrink-0">
+                <WappyLogo variant="icon" className="h-4 w-auto" />
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-sm text-on-surface truncate leading-tight">
