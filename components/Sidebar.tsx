@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   Bell,
   BellOff,
-  Bot,
   Building2,
   Calendar,
   ChevronsUpDown,
@@ -17,21 +16,17 @@ import {
   MessageSquare,
   Package,
   PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
   Settings,
   Shield,
   Users,
   UserRound,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { WappyLogo } from "@/components/WappyLogo";
 import { playMessageChime, initAudio } from "@/lib/sound";
-import { tenantRequestHeaders } from "@/lib/tenantClient";
 import {
   getNotificationPermission,
   isPushEnabled,
@@ -60,7 +55,7 @@ interface NavGroup {
 
 export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname();
-  const { user, logout, tenants, activeTenant, setActiveTenant, refreshTenants } = useAuth();
+  const { user, logout, tenants, activeTenant, setActiveTenant } = useAuth();
   const [handoffCount, setHandoffCount] = useState<number>(0);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -70,10 +65,6 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
   // Selector de Organización
   const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false);
-  const [showCreateOrgModal, setShowCreateOrgModal] = useState(false);
-  const [newOrgName, setNewOrgName] = useState("");
-  const [creatingOrg, setCreatingOrg] = useState(false);
-  const [orgError, setOrgError] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -169,35 +160,6 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
     } else {
       setPushEnabled(false);
       setPushNotifEnabled(false);
-    }
-  };
-
-  const handleCreateOrg = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newOrgName.trim()) return;
-    setCreatingOrg(true);
-    setOrgError(null);
-
-    try {
-      const headers = await tenantRequestHeaders();
-      const res = await fetch("/api/tenants", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ name: newOrgName.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setOrgError(data.error || "No se pudo crear la organización.");
-      } else {
-        setNewOrgName("");
-        setShowCreateOrgModal(false);
-        await refreshTenants();
-        if (data.tenant) setActiveTenant(data.tenant);
-      }
-    } catch (err: any) {
-      setOrgError(err?.message || "Error al conectar con el servidor.");
-    } finally {
-      setCreatingOrg(false);
     }
   };
 
@@ -396,20 +358,8 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                     })}
                   </div>
 
-                  <div className="mt-1.5 pt-1.5 border-t border-line space-y-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOrgDropdownOpen(false);
-                        setShowCreateOrgModal(true);
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-primary hover:bg-surface-container transition font-medium"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Nueva organización</span>
-                    </button>
-
-                    {isSuperAdmin && (
+                  {isSuperAdmin && (
+                    <div className="mt-1.5 pt-1.5 border-t border-line">
                       <Link
                         href="/admin/tenants"
                         onClick={() => setIsOrgDropdownOpen(false)}
@@ -421,8 +371,8 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                         </span>
                         <span className="text-[10px] font-mono text-outline">SaaS</span>
                       </Link>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -575,63 +525,6 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           )}
         </div>
       </aside>
-
-      {/* Modal Crear Organización */}
-      {showCreateOrgModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-xl border border-line bg-panel p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-on-surface">Nueva organización</h3>
-              <button
-                type="button"
-                onClick={() => setShowCreateOrgModal(false)}
-                className="text-on-surface-variant hover:text-on-surface"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateOrg} className="space-y-4">
-              <div>
-                <label className="text-xs font-medium text-on-surface-variant block mb-1.5">
-                  Nombre de la organización
-                </label>
-                <input
-                  type="text"
-                  value={newOrgName}
-                  onChange={(e) => setNewOrgName(e.target.value)}
-                  placeholder="Ej: Clínica Dental Norte"
-                  required
-                  className="w-full rounded-[10px] border border-surface-container-highest bg-background px-3 py-2 text-xs text-on-surface placeholder:text-outline outline-none focus:border-primary transition"
-                />
-              </div>
-
-              {orgError && (
-                <p className="text-xs text-error bg-error/10 border border-error/20 rounded-lg p-2">
-                  {orgError}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateOrgModal(false)}
-                  className="px-3.5 py-1.5 rounded-[10px] text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingOrg || !newOrgName.trim()}
-                  className="px-4 py-1.5 rounded-[10px] text-xs font-semibold bg-primary text-on-primary hover:bg-primary-container transition disabled:opacity-40"
-                >
-                  {creatingOrg ? "Creando..." : "Crear"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </>
   );
 }

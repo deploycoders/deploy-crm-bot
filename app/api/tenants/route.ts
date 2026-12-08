@@ -67,6 +67,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Token inválido" }, { status: 401 });
     }
 
+    const email = (userResult.user.email || "").toLowerCase();
+    const superAdminEmails = (process.env.SUPERADMIN_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    const isSuperAdmin =
+      email === "admin@salesbot.crm" ||
+      userResult.user.user_metadata?.role === "superadmin" ||
+      superAdminEmails.includes(email);
+
+    if (!isSuperAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Solo el administrador SaaS puede crear nuevas organizaciones." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { name, slug } = body;
 
