@@ -249,7 +249,7 @@ export default function DashboardPage() {
   const aiPercentage = totalConvs > 0 ? Math.round((aiCount / totalConvs) * 100) : 100;
 
   return (
-    <div className="flex flex-col w-full p-4 sm:p-6 space-y-4 max-w-7xl mx-auto">
+    <div className="flex flex-col w-full p-4 sm:p-6 lg:px-8 space-y-4">
       {/* 1. Sub-header / Pill Badge Row (Idéntico a la imagen) */}
       <div className="flex items-center justify-between text-xs">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line shadow-sm">

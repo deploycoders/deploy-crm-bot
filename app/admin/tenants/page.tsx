@@ -229,7 +229,7 @@ export default function TenantsMasterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ink p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-ink p-4 sm:p-6 lg:px-8 space-y-6 w-full">
       {/* Encabezado */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
         <div>

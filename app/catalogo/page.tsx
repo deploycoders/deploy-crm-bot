@@ -224,9 +224,9 @@ export default function CatalogoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-white p-4 md:p-8">
+    <div className="min-h-screen bg-background text-on-surface p-4 sm:p-6 lg:px-8">
       {/* Header */}
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-surface-container-high/40 pb-5">
           <div>
             <div className="flex items-center gap-2">

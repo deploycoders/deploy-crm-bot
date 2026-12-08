@@ -214,7 +214,7 @@ export default function ConfiguracionPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-6 pb-16">
+    <div className="w-full space-y-8 p-4 sm:p-6 lg:px-8 pb-16">
       {/* Encabezado */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
         <div>

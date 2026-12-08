@@ -23,6 +23,10 @@ import {
   setSoundEnabled,
   initAudio,
 } from "@/lib/sound";
+import {
+  hydrateRecentNotificationsFromDB,
+  pushNotificationToHistory,
+} from "@/lib/notificationHistory";
 
 export interface InAppNotification {
   id: string;
@@ -187,7 +191,7 @@ export function GlobalNotifications() {
               console.warn("Error al cargar datos del contacto para notificación:", err);
             }
 
-            const notifTitle = `💬 Mensaje de ${contactName}`;
+            const notifTitle = `Mensaje de ${contactName}`;
             const notifBody = newMsg.content.length > 90
               ? `${newMsg.content.slice(0, 90)}...`
               : newMsg.content;
@@ -205,6 +209,17 @@ export function GlobalNotifications() {
             };
 
             setNotifications((prev) => [notifItem, ...prev.slice(0, 4)]);
+
+            pushNotificationToHistory({
+              id: `db-msg-${newMsg.id}`,
+              type: "message",
+              title: notifTitle,
+              subtitle: contactPhone || undefined,
+              body: notifBody,
+              conversationId: newMsg.conversation_id,
+              href: `/chat?id=${newMsg.conversation_id}`,
+              createdAt: Date.now(),
+            });
 
             // Notificación nativa de escritorio
             sendDesktopNotification(notifTitle, notifBody, newMsg.conversation_id);
@@ -250,7 +265,7 @@ export function GlobalNotifications() {
               console.warn("Error al cargar contacto en alerta de handoff:", err);
             }
 
-            const notifTitle = "🚨 ¡Cliente asignado a Asesor Humano!";
+            const notifTitle = "Cliente asignado a asesor humano";
             const notifSubtitle = `${contactName} ${contactPhone ? `(${contactPhone})` : ""}`;
             const notifBody =
               updatedConv.last_message_preview ||
@@ -270,12 +285,58 @@ export function GlobalNotifications() {
 
             setNotifications((prev) => [notifItem, ...prev.slice(0, 4)]);
 
+            pushNotificationToHistory({
+              id: `db-handoff-${updatedConv.id}`,
+              type: "handoff",
+              title: notifTitle,
+              subtitle: notifSubtitle.trim() || undefined,
+              body: notifBody,
+              conversationId: updatedConv.id,
+              href: `/chat?id=${updatedConv.id}`,
+              createdAt: Date.now(),
+            });
+
             // Notificación de escritorio prioritaria
             sendDesktopNotification(notifTitle, notifSubtitle, updatedConv.id);
           }
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "appointments" },
+        (payload) => {
+          const appt = payload.new as {
+            id: string;
+            client_name?: string;
+            client_phone?: string;
+            reason?: string;
+            start_time?: string;
+          };
+          const startLabel = appt.start_time
+            ? new Date(appt.start_time).toLocaleString("es-VE", {
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "";
+
+          pushNotificationToHistory({
+            id: `db-appt-${appt.id}`,
+            type: "appointment",
+            title: `Nueva cita: ${appt.client_name || appt.client_phone || "Cliente"}`,
+            subtitle: startLabel || appt.client_phone || undefined,
+            body: appt.reason || "Cita agendada en el sistema.",
+            appointmentId: appt.id,
+            href: "/citas",
+            createdAt: Date.now(),
+          });
+        }
+      )
       .subscribe();
+
+    // Hidratar histórico reciente al montar
+    hydrateRecentNotificationsFromDB();
 
     return () => {
       supabase.removeChannel(channel);

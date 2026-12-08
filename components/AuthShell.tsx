@@ -8,6 +8,11 @@ import { useTheme } from "@/context/ThemeContext";
 import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
+import { NotificationHistoryDrawer } from "@/components/NotificationHistoryDrawer";
+import {
+  getUnreadNotificationCount,
+  NOTIFICATIONS_UPDATED_EVENT,
+} from "@/lib/notificationHistory";
 
 const SIDEBAR_STORAGE_KEY = "crm_sidebar_collapsed";
 
@@ -17,8 +22,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   const isLoginPage = pathname === "/login";
+
+  useEffect(() => {
+    const syncUnread = () => setUnreadNotifications(getUnreadNotificationCount());
+    syncUnread();
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, syncUnread);
+    return () => window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, syncUnread);
+  }, []);
 
   useEffect(() => {
     try {
@@ -94,6 +108,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <GlobalNotifications />
+      <NotificationHistoryDrawer
+        open={notifDrawerOpen}
+        onClose={() => setNotifDrawerOpen(false)}
+      />
       <div className="min-h-screen bg-background text-on-surface">
         {/* Sidebar colapsable */}
         <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
@@ -133,6 +151,19 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                 className="size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
               >
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotifDrawerOpen(true)}
+                aria-label="Histórico de notificaciones"
+                className="relative size-8 rounded-lg bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                  </span>
+                )}
               </button>
               <div
                 className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs"
@@ -176,10 +207,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
               <button
                 type="button"
-                title="Notificaciones"
-                className="size-8 rounded-[10px] bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+                onClick={() => setNotifDrawerOpen(true)}
+                title="Histórico de notificaciones"
+                aria-label="Histórico de notificaciones"
+                className="relative size-8 rounded-[10px] bg-panel border border-line flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
               >
                 <Bell className="w-4 h-4" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                  </span>
+                )}
               </button>
 
               <div

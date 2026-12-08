@@ -432,7 +432,7 @@ export default function CitasPage() {
 
   return (
     <div className="min-h-screen bg-background text-on-surface px-4 py-6 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         {/* Encabezado de página */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
