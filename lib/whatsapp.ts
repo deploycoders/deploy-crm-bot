@@ -10,7 +10,10 @@ export interface TenantWhatsAppConfig {
 
 /**
  * Resolves the WhatsApp credentials for a given tenant.
- * Looks up `tenant_channels` first; falls back to environment variables.
+ * - Verifica que el tenant esté activo (`is_active = true`).
+ * - Usa estrictamente el `external_id` (Phone Number ID) propio del tenant.
+ * - NUNCA usa el `WHATSAPP_PHONE_NUMBER_ID` global para otra empresa distinta a `legacy`,
+ *   evitando que una organización envíe mensajes desde el número de otra.
  */
 export async function getTenantWhatsAppConfig(tenantId?: string): Promise<TenantWhatsAppConfig | null> {
   const envPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || "";
@@ -19,6 +22,19 @@ export async function getTenantWhatsAppConfig(tenantId?: string): Promise<Tenant
   if (tenantId) {
     try {
       const supabase = getSupabaseAdmin();
+
+      const { data: tenantRow } = await supabase
+        .from("tenants")
+        .select("id, slug, is_active")
+        .eq("id", tenantId)
+        .maybeSingle();
+
+      // Si el tenant existe y está suspendido, bloquear envíos salientes
+      if (tenantRow && tenantRow.is_active === false) {
+        console.warn(`[whatsapp] Envío bloqueado: el tenant ${tenantId} está suspendido.`);
+        return null;
+      }
+
       const { data: channel } = await supabase
         .from("tenant_channels")
         .select("id, external_id, access_token, credentials, display_name")
@@ -27,29 +43,43 @@ export async function getTenantWhatsAppConfig(tenantId?: string): Promise<Tenant
         .eq("is_active", true)
         .maybeSingle();
 
-      if (channel) {
+      if (channel && channel.external_id) {
+        // Permite token propio del tenant o System User Token de agencia (sólo con el external_id propio del tenant)
         const token =
           channel.access_token ||
           (channel.credentials as any)?.access_token ||
           envToken;
-        const phoneId = channel.external_id || envPhoneId;
 
-        if (phoneId && token) {
+        if (token) {
           return {
             channelId: channel.id,
-            phoneNumberId: phoneId,
+            phoneNumberId: channel.external_id,
             accessToken: token,
             displayName: channel.display_name || "WhatsApp",
-            isCustom: !!channel.access_token,
+            isCustom: Boolean(channel.access_token || (channel.credentials as any)?.access_token),
           };
         }
       }
+
+      // Sólo la organización original ('legacy') puede usar el número por defecto de .env si no tuviera fila en tenant_channels
+      if (tenantRow?.slug === "legacy" && envPhoneId && envToken) {
+        return {
+          phoneNumberId: envPhoneId,
+          accessToken: envToken,
+          displayName: "WhatsApp Principal",
+          isCustom: false,
+        };
+      }
+
+      // Cualquier otra organización sin canal propio configurado NO debe usar el número global
+      return null;
     } catch (err) {
       console.warn(`[whatsapp] Error consultando credenciales de tenant ${tenantId}:`, err);
+      return null;
     }
   }
 
-  // Fallback a variables de entorno globales si no hay canal de tenant configurado
+  // Sólo cuando no se especifica tenantId (uso interno legacy)
   if (envPhoneId && envToken) {
     return {
       phoneNumberId: envPhoneId,

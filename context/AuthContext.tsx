@@ -8,9 +8,9 @@ import {
   Permission,
   TenantInfo,
   clearSession,
+  deleteCookie,
   getCookie,
   hasPermission,
-  loadSession,
   saveSession,
   setCookie,
   ACTIVE_TENANT_COOKIE_NAME,
@@ -32,32 +32,45 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function isSuperAdminMeta(sbUser: any): boolean {
+  const email = String(sbUser?.email || "").toLowerCase();
+  return email === "admin@salesbot.crm" || sbUser?.user_metadata?.role === "superadmin";
+}
+
 function mapSupabaseUserToAuthUser(
   sbUser: any,
   activeTenant?: TenantInfo | null,
   tenants?: TenantInfo[]
 ): AuthUser {
   const metadata = sbUser.user_metadata || {};
+  const isSuper = isSuperAdminMeta(sbUser);
   const isOwnerOrAdmin = activeTenant?.role === "owner" || activeTenant?.role === "admin";
-  const role = metadata.role || (isOwnerOrAdmin ? "admin" : "agent");
+  const role: AuthUser["role"] = isSuper
+    ? "superadmin"
+    : metadata.role === "superadmin"
+    ? "superadmin"
+    : isOwnerOrAdmin
+    ? "admin"
+    : "agent";
 
   return {
     id: sbUser.id,
     email: sbUser.email || "",
     name: metadata.name || (sbUser.email ? sbUser.email.split("@")[0] : "Usuario"),
-    role: role,
-    roleLabel:
-      activeTenant?.role === "owner"
-        ? "Propietario de Organización"
-        : activeTenant?.role === "admin"
-        ? "Administrador de Tenant"
-        : "Asesor CRM",
-    permissions: (metadata.permissions as Permission[]) || ["*"],
+    role,
+    roleLabel: isSuper
+      ? "Super Administrador"
+      : activeTenant?.role === "owner"
+      ? "Propietario de Organización"
+      : activeTenant?.role === "admin"
+      ? "Administrador"
+      : "Asesor",
+    permissions: isSuper || isOwnerOrAdmin ? ["*"] : (metadata.permissions as Permission[]) || ["crm:read", "crm:write", "chat:manage", "chat:takeover"],
     avatar:
       metadata.avatar ||
       `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(
-        sbUser.email || "salesbot"
-      )}&backgroundColor=08111f`,
+        sbUser.email || "wappy"
+      )}&backgroundColor=171719`,
     loggedAt: new Date().toISOString(),
     tenantId: activeTenant?.id,
     tenantName: activeTenant?.name,
@@ -66,7 +79,29 @@ function mapSupabaseUserToAuthUser(
   };
 }
 
-async function fetchUserTenants(userId: string): Promise<TenantInfo[]> {
+/**
+ * Carga la lista de organizaciones autorizadas para este usuario a través de `/api/tenants`
+ * (validado en servidor con Service Role, inmune a políticas RLS del navegador).
+ * Fallback directo a `organization_members` sólo si la llamada HTTP falla.
+ */
+async function fetchUserTenants(userId: string, accessToken?: string): Promise<TenantInfo[]> {
+  if (accessToken && typeof window !== "undefined") {
+    try {
+      const res = await fetch("/api/tenants", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.tenants)) {
+          return json.tenants as TenantInfo[];
+        }
+      }
+    } catch {
+      // Fallback abajo
+    }
+  }
+
   try {
     const { data, error } = await supabase
       .from("organization_members")
@@ -77,55 +112,18 @@ async function fetchUserTenants(userId: string): Promise<TenantInfo[]> {
     if (error || !data) return [];
 
     return (data || [])
-      .filter((m: any) => m.tenants && m.tenants.is_active !== false)
+      .filter((m: any) => m.tenants)
       .map((m: any) => ({
         id: m.tenants.id,
         slug: m.tenants.slug,
         name: m.tenants.name,
         role: m.role as TenantInfo["role"],
-        isActive: m.is_active,
+        isActive: Boolean(m.is_active && m.tenants.is_active !== false),
       }));
   } catch (err) {
-    console.warn("Error cargando tenants del usuario:", err);
+    console.warn("Error cargando organizaciones del usuario:", err);
     return [];
   }
-}
-
-/**
- * Si el usuario es el administrador y no tiene ninguna membresía, vincularlo al tenant 'legacy'.
- */
-async function ensureDefaultMembership(userId: string): Promise<TenantInfo[]> {
-  try {
-    const { data: legacyTenant } = await supabase
-      .from("tenants")
-      .select("id, slug, name, is_active")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    if (legacyTenant) {
-      // Intentar auto-asignar membresía
-      await supabase.from("organization_members").insert({
-        tenant_id: legacyTenant.id,
-        user_id: userId,
-        role: "owner",
-        is_active: true,
-      });
-
-      return [
-        {
-          id: legacyTenant.id,
-          slug: legacyTenant.slug,
-          name: legacyTenant.name,
-          role: "owner",
-          isActive: true,
-        },
-      ];
-    }
-  } catch {
-    // Continuar si falla
-  }
-  return [];
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -136,22 +134,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  const syncTenantsForUser = useCallback(async (sbUser: any) => {
-    let list = await fetchUserTenants(sbUser.id);
-    if (list.length === 0) {
-      list = await ensureDefaultMembership(sbUser.id);
-    }
+  const syncTenantsForUser = useCallback(async (sbUser: any, accessToken?: string) => {
+    const list = await fetchUserTenants(sbUser.id, accessToken);
 
     const savedTenantId =
       getCookie(ACTIVE_TENANT_COOKIE_NAME) ||
       (typeof window !== "undefined" ? localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY) : null);
 
-    let active = list.find((t) => t.id === savedTenantId) || list[0] || null;
+    // IMPORTANTE: Sólo permitir un savedTenantId si pertenece explícitamente a `list` de este usuario.
+    // Priorizar tenants activos cuando el usuario tiene varios, salvo SuperAdmin inspeccionando uno específico.
+    const isSuper = isSuperAdminMeta(sbUser);
+    const matchedSaved = list.find((t) => t.id === savedTenantId);
+    const preferredDefault = list.find((t) => t.isActive) || list[0] || null;
+    const active =
+      matchedSaved && (isSuper || matchedSaved.isActive || !preferredDefault?.isActive)
+        ? matchedSaved
+        : preferredDefault;
 
     if (active) {
       setCookie(ACTIVE_TENANT_COOKIE_NAME, active.id, 30);
       if (typeof window !== "undefined") {
         localStorage.setItem(ACTIVE_TENANT_STORAGE_KEY, active.id);
+      }
+    } else {
+      deleteCookie(ACTIVE_TENANT_COOKIE_NAME);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
       }
     }
 
@@ -166,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user?.id) return;
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user) {
-      await syncTenantsForUser(session.user);
+      await syncTenantsForUser(session.user, session.access_token);
     }
   }, [user?.id, syncTenantsForUser]);
 
@@ -183,11 +191,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         tenantName: tenant.name,
         activeTenant: tenant,
         roleLabel:
-          tenant.role === "owner"
+          user.role === "superadmin"
+            ? "Super Administrador"
+            : tenant.role === "owner"
             ? "Propietario de Organización"
             : tenant.role === "admin"
-            ? "Administrador de Tenant"
-            : "Asesor CRM",
+            ? "Administrador"
+            : "Asesor",
       };
       setUser(updatedUser);
       saveSession(updatedUser);
@@ -204,10 +214,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } = await supabase.auth.getSession();
 
         if (session?.user && mounted) {
-          const { authUser } = await syncTenantsForUser(session.user);
+          const { authUser } = await syncTenantsForUser(session.user, session.access_token);
           saveSession(authUser, session.access_token);
         } else {
-          // Si no hay sesión válida en Supabase, limpiar cualquier resto
           clearSession();
           if (mounted) {
             setUser(null);
@@ -216,7 +225,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (e) {
-        console.warn("Supabase Auth no disponible:", e);
+        console.warn("Error inicializando sesión:", e);
         if (mounted) {
           setUser(null);
           setTenants([]);
@@ -231,9 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initSession();
 
-    // Escuchar cambios de autenticación en Supabase
-    // IMPORTANTE: Nunca hacer `await` a queries de Supabase directamente dentro de
-    // onAuthStateChange (causa deadlock con navigator.locks durante signInWithPassword).
+    // Escuchar cambios de autenticación sin deadlock en navigator.locks
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -242,12 +249,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const accessToken = session.access_token;
         setTimeout(() => {
           if (!mounted) return;
-          syncTenantsForUser(sbUser)
+          syncTenantsForUser(sbUser, accessToken)
             .then(({ authUser }) => {
               if (mounted) saveSession(authUser, accessToken);
             })
             .catch((err) => {
-              console.warn("Error sincronizando tenants tras SIGNED_IN:", err);
+              console.warn("Error sincronizando organizaciones tras SIGNED_IN:", err);
             });
         }, 0);
       } else if (event === "SIGNED_OUT") {
@@ -270,7 +277,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      // Autenticación estricta en Supabase Auth
+      // Limpiar cualquier selección previa de organización antes de autenticar otra cuenta
+      clearSession();
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: pass.trim(),
@@ -285,12 +294,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (data?.user) {
-        // Sincronizar tenants con timeout de seguridad para nunca congelar el login
         let authUser: AuthUser;
         try {
           const synced = await Promise.race([
-            syncTenantsForUser(data.user),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+            syncTenantsForUser(data.user, data.session?.access_token),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
           ]);
           authUser = synced ? synced.authUser : mapSupabaseUserToAuthUser(data.user, null, []);
         } catch {
@@ -325,7 +333,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await supabase.auth.signOut();
     } catch (e) {
-      console.error("Error signing out from Supabase:", e);
+      console.error("Error cerrando sesión:", e);
     } finally {
       clearSession();
       setUser(null);

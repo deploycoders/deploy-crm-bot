@@ -122,8 +122,8 @@ const isSupabaseMisconfigured =
 
 export default function DashboardPage() {
   const { activeTenant } = useAuth();
-  const [conversations, setConversations] = useState<ConversationRow[]>(INITIAL_DEMO_CONVERSATIONS);
-  const [totalContacts, setTotalContacts] = useState<number>(7);
+  const [conversations, setConversations] = useState<ConversationRow[]>([]);
+  const [totalContacts, setTotalContacts] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "ai" | "waiting">("all");
@@ -146,22 +146,21 @@ export default function DashboardPage() {
   }, []);
 
   const loadData = useCallback(async () => {
-    if (isSupabaseMisconfigured) return;
+    if (isSupabaseMisconfigured || !activeTenant?.id) {
+      setConversations([]);
+      setTotalContacts(0);
+      return;
+    }
     try {
       setLoading(true);
-      let query = supabase
+      const { data, error } = await supabase
         .from("conversations")
         .select("*, contacts(*)")
+        .eq("tenant_id", activeTenant.id)
         .order("last_message_at", { ascending: false })
         .limit(50);
 
-      if (activeTenant?.id) {
-        query = query.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data, error } = await query;
-
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         const mapped: ConversationRow[] = data.map((c: any, index: number) => {
           const name = c.contacts?.name || c.contacts?.phone || "Cliente WhatsApp";
           const phone = c.contacts?.phone || "";
@@ -188,39 +187,32 @@ export default function DashboardPage() {
         });
         setConversations(mapped);
         setLastSyncSeconds(0);
-      } else if (!error && data && data.length === 0) {
-        setConversations([]);
-        setLastSyncSeconds(0);
       }
 
-      let countQuery = supabase
+      const { count } = await supabase
         .from("contacts")
-        .select("*", { count: "exact", head: true });
+        .select("*", { count: "exact", head: true })
+        .eq("tenant_id", activeTenant.id);
 
-      if (activeTenant?.id) {
-        countQuery = countQuery.eq("tenant_id", activeTenant.id);
-      }
-
-      const { count } = await countQuery;
-      if (count !== null) setTotalContacts(count);
+      setTotalContacts(count ?? 0);
     } catch (err) {
-      console.warn("Usando datos de respaldo para el Cockpit:", err);
+      console.warn("Error cargando métricas del tenant:", err);
     } finally {
       setLoading(false);
     }
   }, [activeTenant?.id]);
 
   useEffect(() => {
-    if (!isSupabaseMisconfigured) {
+    if (!isSupabaseMisconfigured && activeTenant?.id) {
       loadData();
     }
-  }, [loadData]);
+  }, [loadData, activeTenant?.id]);
 
-  // Suscripción Realtime aislada por tenant
+  // Suscripción Realtime aislada estrictamente por tenant
   useEffect(() => {
-    if (isSupabaseMisconfigured || !autoSync) return;
+    if (isSupabaseMisconfigured || !autoSync || !activeTenant?.id) return;
 
-    const channelName = `dashboard-realtime-${activeTenant?.id || "global"}`;
+    const channelName = `dashboard-realtime-${activeTenant.id}`;
     const channel = supabase
       .channel(channelName)
       .on(
@@ -229,7 +221,7 @@ export default function DashboardPage() {
           event: "*",
           schema: "public",
           table: "conversations",
-          ...(activeTenant?.id ? { filter: `tenant_id=eq.${activeTenant.id}` } : {}),
+          filter: `tenant_id=eq.${activeTenant.id}`,
         },
         () => loadData()
       )

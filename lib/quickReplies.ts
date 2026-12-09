@@ -1,7 +1,7 @@
 export interface QuickReply {
   id: string;
   shortcut: string; // ej: "/precios"
-  title: string;    // ej: "Cotización & Tarifas"
+  title: string;    // ej: "Cotización y Tarifas"
   category: "ventas" | "soporte" | "general" | "pagos";
   text: string;
 }
@@ -10,53 +10,54 @@ export const DEFAULT_QUICK_REPLIES: QuickReply[] = [
   {
     id: "qr-bienvenida",
     shortcut: "/bienvenida",
-    title: "Saludo y Presentación del Asesor",
+    title: "Saludo y toma de atención humana",
     category: "general",
-    text: "¡Hola! Un gusto saludarte, mi nombre es Jesús, asesor comercial de Deploy 🚀. He tomado el control del chat para atenderte personalmente. ¿Cuéntame más sobre tu proyecto o necesidad?",
+    text: "¡Hola! Un gusto saludarte. He tomado la conversación para atenderte personalmente. ¿Cómo te puedo ayudar hoy?",
   },
   {
     id: "qr-precios",
     shortcut: "/precios",
-    title: "Explicación de Presupuestos a Medida",
+    title: "Solicitud de detalles para cotizar",
     category: "ventas",
-    text: "En Deploy diseñamos cada solución según los requerimientos de tu negocio para que no pagues de más. ¿Te gustaría agendar una breve llamada de 10 minutos para levantar requerimientos y prepararte una propuesta formal sin costo?",
+    text: "Con gusto te preparamos una cotización ajustada a lo que necesitas. ¿Podrías indicarme brevemente los detalles o el servicio de tu interés?",
   },
   {
     id: "qr-pagos",
     shortcut: "/pagos",
-    title: "Métodos de Pago Aceptados",
+    title: "Métodos de pago disponibles",
     category: "pagos",
-    text: "Disponemos de múltiples métodos de pago flexibles:\n• Pago Móvil y transferencias bancarias nacionales (Banesco / Mercantil)\n• Binance Pay (USDT) sin comisión\n• Divisas en efectivo (USD / EUR)\n¿Cuál de estas opciones te resulta más conveniente?",
+    text: "Contamos con métodos de pago flexibles (transferencia bancaria, pago móvil y divisas). Indícanos cuál prefieres para compartirte los datos.",
   },
   {
-    id: "qr-servicios",
-    shortcut: "/servicios",
-    title: "Catálogo Resumido de Servicios",
+    id: "qr-cita",
+    shortcut: "/cita",
+    title: "Coordinación de cita o reunión",
     category: "ventas",
-    text: "Nuestros servicios principales incluyen:\n1️⃣ Desarrollo Web & Landing Pages (Next.js / React de alta conversión)\n2️⃣ Chatbots Inteligentes para WhatsApp con Inteligencia Artificial\n3️⃣ Automatizaciones de procesos (AppSheet, n8n, integraciones de bases de datos)\n4️⃣ Infraestructura Cloud y Soporte Técnico Continuo\n¿En cuál de estas áreas te gustaría enfocar tu proyecto?",
-  },
-  {
-    id: "qr-reunion",
-    shortcut: "/reunion",
-    title: "Invitación a Videollamada / Requerimientos",
-    category: "ventas",
-    text: "Para evaluar tu proyecto a fondo y presentarte una demostración en vivo, te propongo coordinar una breve reunión por Google Meet o llamada. ¿Qué horario te queda mejor hoy o mañana?",
+    text: "Podemos agendar una cita o reunión en el horario que mejor te convenga. ¿Qué día y hora prefieres?",
   },
   {
     id: "qr-despedida",
     shortcut: "/despedida",
-    title: "Cierre Cordial de la Conversación",
+    title: "Cierre cordial",
     category: "general",
-    text: "Ha sido un placer atenderte. Quedo 100% a tu orden para cualquier duda adicional. ¡Que tengas un excelente día! 🚀",
+    text: "Ha sido un placer atenderte. Quedamos atentos ante cualquier consulta adicional. ¡Que tengas un excelente día!",
   },
 ];
 
-const LOCAL_STORAGE_KEY = "crm_quick_replies_custom";
+const LOCAL_STORAGE_PREFIX = "crm_quick_replies_custom";
 
-export function getQuickReplies(): QuickReply[] {
+function getQuickRepliesKey(tenantId?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const resolved = tenantId || localStorage.getItem("crm_active_tenant_id");
+  return resolved ? `${LOCAL_STORAGE_PREFIX}:${resolved}` : null;
+}
+
+export function getQuickReplies(tenantId?: string | null): QuickReply[] {
   if (typeof window === "undefined") return DEFAULT_QUICK_REPLIES;
   try {
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const key = getQuickRepliesKey(tenantId);
+    if (!key) return DEFAULT_QUICK_REPLIES;
+    const saved = localStorage.getItem(key);
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -69,10 +70,11 @@ export function getQuickReplies(): QuickReply[] {
   return DEFAULT_QUICK_REPLIES;
 }
 
-export function saveQuickReplies(replies: QuickReply[]) {
+export function saveQuickReplies(replies: QuickReply[], tenantId?: string | null) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(replies));
+    const key = getQuickRepliesKey(tenantId);
+    if (key) localStorage.setItem(key, JSON.stringify(replies));
   } catch (err) {
     console.error("Error guardando respuestas rápidas:", err);
   }

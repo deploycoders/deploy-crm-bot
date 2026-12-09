@@ -1,7 +1,6 @@
 /**
  * lib/agents.ts
- * Gestión del equipo de asesores y asignación de leads.
- * Las asignaciones se persisten en localStorage por sesión de navegador.
+ * Gestión del equipo de asesores y asignación de leads aislada estrictamente por Tenant.
  */
 
 export interface CRMAgent {
@@ -15,7 +14,7 @@ export interface CRMAgent {
   borderClass: string;
 }
 
-/** Equipo de asesores iniciales por defecto */
+/** Estado base limpio por organización (sin asesores falsos compartidos entre empresas) */
 export const DEFAULT_CRM_AGENTS: CRMAgent[] = [
   {
     id: "unassigned",
@@ -27,52 +26,27 @@ export const DEFAULT_CRM_AGENTS: CRMAgent[] = [
     textClass: "text-slate-400",
     borderClass: "border-slate-500/30",
   },
-  {
-    id: "agent_jesus",
-    name: "Jesús P.",
-    role: "Senior Sales",
-    avatar: "JP",
-    color: "#4EDEA3",
-    bgClass: "bg-emerald-500/15",
-    textClass: "text-emerald-300",
-    borderClass: "border-emerald-500/30",
-  },
-  {
-    id: "agent_maria",
-    name: "María L.",
-    role: "Account Exec",
-    avatar: "ML",
-    color: "#818CF8",
-    bgClass: "bg-indigo-500/15",
-    textClass: "text-indigo-300",
-    borderClass: "border-indigo-500/30",
-  },
-  {
-    id: "agent_carlos",
-    name: "Carlos R.",
-    role: "SDR",
-    avatar: "CR",
-    color: "#F59E0B",
-    bgClass: "bg-amber-500/15",
-    textClass: "text-amber-300",
-    borderClass: "border-amber-500/30",
-  },
-  {
-    id: "agent_ana",
-    name: "Ana G.",
-    role: "Customer Success",
-    avatar: "AG",
-    color: "#EC4899",
-    bgClass: "bg-pink-500/15",
-    textClass: "text-pink-300",
-    borderClass: "border-pink-500/30",
-  },
 ];
 
 export const CRM_AGENTS = DEFAULT_CRM_AGENTS;
 
-const AGENTS_STORAGE_KEY = "crm_team_agents";
-const LOCAL_STORAGE_KEY = "crm_lead_assignments";
+const AGENTS_STORAGE_PREFIX = "crm_team_agents";
+const ASSIGNMENTS_STORAGE_PREFIX = "crm_lead_assignments";
+
+function resolveTenantScope(tenantId?: string | null): string | null {
+  if (typeof window === "undefined") return tenantId || null;
+  return tenantId || localStorage.getItem("crm_active_tenant_id");
+}
+
+function getAgentsKey(tenantId?: string | null): string | null {
+  const t = resolveTenantScope(tenantId);
+  return t ? `${AGENTS_STORAGE_PREFIX}:${t}` : null;
+}
+
+function getAssignmentsKey(tenantId?: string | null): string | null {
+  const t = resolveTenantScope(tenantId);
+  return t ? `${ASSIGNMENTS_STORAGE_PREFIX}:${t}` : null;
+}
 
 const COLOR_PALETTES = [
   { color: "#4EDEA3", bgClass: "bg-emerald-500/15", textClass: "text-emerald-300", borderClass: "border-emerald-500/30" },
@@ -85,11 +59,13 @@ const COLOR_PALETTES = [
   { color: "#14B8A6", bgClass: "bg-teal-500/15", textClass: "text-teal-300", borderClass: "border-teal-500/30" },
 ];
 
-/** Obtiene la lista dinámica de asesores */
-export function getAllAgents(): CRMAgent[] {
+/** Obtiene la lista dinámica de asesores del tenant activo */
+export function getAllAgents(tenantId?: string | null): CRMAgent[] {
   if (typeof window === "undefined") return DEFAULT_CRM_AGENTS;
   try {
-    const raw = localStorage.getItem(AGENTS_STORAGE_KEY);
+    const key = getAgentsKey(tenantId);
+    if (!key) return DEFAULT_CRM_AGENTS;
+    const raw = localStorage.getItem(key);
     if (!raw) return DEFAULT_CRM_AGENTS;
     const parsed: CRMAgent[] = JSON.parse(raw);
     if (!parsed.some((a) => a.id === "unassigned")) {
@@ -109,13 +85,16 @@ export function generateInitials(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-/** Agrega o edita un asesor */
-export function saveAgent(agent: { id?: string; name: string; role: string }): CRMAgent {
-  const agents = getAllAgents();
+/** Agrega o edita un asesor en el tenant activo */
+export function saveAgent(
+  agent: { id?: string; name: string; role: string },
+  tenantId?: string | null
+): CRMAgent {
+  const agents = getAllAgents(tenantId);
   const initials = generateInitials(agent.name);
+  const key = getAgentsKey(tenantId);
 
   if (agent.id && agent.id !== "unassigned") {
-    // Editar
     const index = agents.findIndex((a) => a.id === agent.id);
     if (index !== -1) {
       agents[index] = {
@@ -124,15 +103,14 @@ export function saveAgent(agent: { id?: string; name: string; role: string }): C
         role: agent.role.trim() || "Asesor",
         avatar: initials,
       };
-      if (typeof window !== "undefined") {
-        localStorage.setItem(AGENTS_STORAGE_KEY, JSON.stringify(agents));
+      if (typeof window !== "undefined" && key) {
+        localStorage.setItem(key, JSON.stringify(agents));
         window.dispatchEvent(new CustomEvent("crm:agents-updated"));
       }
       return agents[index];
     }
   }
 
-  // Crear nuevo
   const palette = COLOR_PALETTES[agents.length % COLOR_PALETTES.length];
   const newAgent: CRMAgent = {
     id: `agent_${Date.now()}`,
@@ -143,22 +121,24 @@ export function saveAgent(agent: { id?: string; name: string; role: string }): C
   };
 
   const updated = [...agents, newAgent];
-  if (typeof window !== "undefined") {
-    localStorage.setItem(AGENTS_STORAGE_KEY, JSON.stringify(updated));
+  if (typeof window !== "undefined" && key) {
+    localStorage.setItem(key, JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent("crm:agents-updated"));
   }
   return newAgent;
 }
 
-/** Elimina un asesor (reasingando sus leads a "unassigned") */
-export function deleteAgent(agentId: string): void {
+/** Elimina un asesor (reasignando sus leads a "unassigned") */
+export function deleteAgent(agentId: string, tenantId?: string | null): void {
   if (agentId === "unassigned") return;
-  const agents = getAllAgents().filter((a) => a.id !== agentId);
-  if (typeof window !== "undefined") {
-    localStorage.setItem(AGENTS_STORAGE_KEY, JSON.stringify(agents));
+  const agents = getAllAgents(tenantId).filter((a) => a.id !== agentId);
+  const key = getAgentsKey(tenantId);
+  const assignKey = getAssignmentsKey(tenantId);
 
-    // Reasignar los leads asignados a este asesor
-    const assignments = getAllAssignmentsMap();
+  if (typeof window !== "undefined" && key) {
+    localStorage.setItem(key, JSON.stringify(agents));
+
+    const assignments = getAllAssignmentsMap(tenantId);
     let changed = false;
     for (const contactId in assignments) {
       if (assignments[contactId] === agentId) {
@@ -166,8 +146,8 @@ export function deleteAgent(agentId: string): void {
         changed = true;
       }
     }
-    if (changed) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(assignments));
+    if (changed && assignKey) {
+      localStorage.setItem(assignKey, JSON.stringify(assignments));
       window.dispatchEvent(new CustomEvent("crm:assignment-change"));
     }
 
@@ -175,11 +155,13 @@ export function deleteAgent(agentId: string): void {
   }
 }
 
-/** Devuelve el mapa completo { contactId -> agentId } */
-export function getAllAssignmentsMap(): Record<string, string> {
+/** Devuelve el mapa completo { contactId -> agentId } del tenant activo */
+export function getAllAssignmentsMap(tenantId?: string | null): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const key = getAssignmentsKey(tenantId);
+    if (!key) return {};
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -187,21 +169,26 @@ export function getAllAssignmentsMap(): Record<string, string> {
 }
 
 /** Obtiene el agentId asignado a un contacto (o "unassigned") */
-export function getLeadAgent(contactId: string): string {
-  const map = getAllAssignmentsMap();
+export function getLeadAgent(contactId: string, tenantId?: string | null): string {
+  const map = getAllAssignmentsMap(tenantId);
   return map[contactId] || "unassigned";
 }
 
-/** Asigna un agente a un lead y persiste el cambio */
-export function assignLeadAgent(contactId: string, agentId: string): void {
-  const map = getAllAssignmentsMap();
+/** Asigna un agente a un lead y persiste el cambio en el tenant activo */
+export function assignLeadAgent(
+  contactId: string,
+  agentId: string,
+  tenantId?: string | null
+): void {
+  const map = getAllAssignmentsMap(tenantId);
   if (agentId === "unassigned") {
     delete map[contactId];
   } else {
     map[contactId] = agentId;
   }
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(map));
+    const key = getAssignmentsKey(tenantId);
+    if (key) localStorage.setItem(key, JSON.stringify(map));
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("crm:assignment-change", {
@@ -215,7 +202,7 @@ export function assignLeadAgent(contactId: string, agentId: string): void {
 }
 
 /** Devuelve el objeto CRMAgent por su id (fallback: "unassigned") */
-export function getAgentById(agentId: string): CRMAgent {
-  const agents = getAllAgents();
+export function getAgentById(agentId: string, tenantId?: string | null): CRMAgent {
+  const agents = getAllAgents(tenantId);
   return agents.find((a) => a.id === agentId) ?? agents[0] ?? DEFAULT_CRM_AGENTS[0];
 }

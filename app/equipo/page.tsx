@@ -181,7 +181,7 @@ const DEMO_EQUIPO_CONVERSATIONS: ConversationData[] = [
 
 export default function EquipoPage() {
   const { activeTenant, user } = useAuth();
-  const [conversations, setConversations] = useState<ConversationData[]>(DEMO_EQUIPO_CONVERSATIONS);
+  const [conversations, setConversations] = useState<ConversationData[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedAgentId, setSelectedAgentId] = useState<string>("all");
@@ -229,11 +229,14 @@ export default function EquipoPage() {
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const reloadAgents = () => {
-    setTeamAgents(getAllAgents());
+    setTeamAgents(getAllAgents(activeTenant?.id));
   };
 
   const fetchOrgMembers = async () => {
-    if (!activeTenant?.id) return;
+    if (!activeTenant?.id) {
+      setOrgMembers([]);
+      return;
+    }
     setLoadingOrgMembers(true);
     try {
       const headers = await tenantRequestHeaders(activeTenant.id);
@@ -241,6 +244,8 @@ export default function EquipoPage() {
       const data = await res.json();
       if (data.success && data.members) {
         setOrgMembers(data.members);
+      } else {
+        setOrgMembers([]);
       }
     } catch (err) {
       console.warn("Error cargando miembros del tenant:", err);
@@ -250,23 +255,27 @@ export default function EquipoPage() {
   };
 
   const fetchData = async () => {
+    if (!activeTenant?.id) {
+      setConversations([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from("conversations")
         .select("*, contacts(*)")
+        .eq("tenant_id", activeTenant.id)
         .order("last_message_at", { ascending: false });
 
-      if (activeTenant?.id) {
-        query = query.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data, error } = await query;
-
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         setConversations(data as ConversationData[]);
+      } else {
+        setConversations([]);
       }
     } catch {
-      // Usar lista demo
+      setConversations([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -274,26 +283,28 @@ export default function EquipoPage() {
   };
 
   useEffect(() => {
+    if (!activeTenant?.id) return;
+
     fetchData();
     fetchOrgMembers();
     reloadAgents();
-    setAssignmentsMap(getAllAssignmentsMap());
+    setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
 
     setPushPermission(getNotificationPermission());
     setPushEnabledState(isPushEnabled());
 
     const handleAssignmentChange = () => {
-      setAssignmentsMap(getAllAssignmentsMap());
+      setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
     };
     const handleAgentsUpdated = () => {
       reloadAgents();
-      setAssignmentsMap(getAllAssignmentsMap());
+      setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
     };
 
     window.addEventListener("crm:assignment-change", handleAssignmentChange);
     window.addEventListener("crm:agents-updated", handleAgentsUpdated);
 
-    const channelName = `equipo-realtime-${activeTenant?.id || "global"}`;
+    const channelName = `equipo-realtime-${activeTenant.id}`;
     const channel = supabase
       .channel(channelName)
       .on(
@@ -302,11 +313,11 @@ export default function EquipoPage() {
           event: "*",
           schema: "public",
           table: "conversations",
-          ...(activeTenant?.id ? { filter: `tenant_id=eq.${activeTenant.id}` } : {}),
+          filter: `tenant_id=eq.${activeTenant.id}`,
         },
         () => {
           fetchData();
-          setAssignmentsMap(getAllAssignmentsMap());
+          setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
         }
       )
       .subscribe();

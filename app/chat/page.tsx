@@ -220,7 +220,7 @@ const DEMO_CHAT_MESSAGES: Record<string, Message[]> = {
 
 export default function ChatPage() {
   const { user, activeTenant } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>(DEMO_CHAT_CONVERSATIONS);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
@@ -310,10 +310,10 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  // Cargar respuestas rápidas
+  // Cargar respuestas rápidas aisladas por tenant
   useEffect(() => {
-    setQuickReplies(getQuickReplies());
-  }, []);
+    setQuickReplies(getQuickReplies(activeTenant?.id));
+  }, [activeTenant?.id]);
 
   // Comprobar si la conversación está fuera de la ventana de 24 horas de Meta (según último mensaje del cliente)
   const isOutside24HoursWindow = useMemo(() => {
@@ -371,19 +371,23 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
 
-  // Cargar notas y tags desde localStorage
+  // Cargar notas, tags y asignaciones aisladas por tenant
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("crm_advisor_notes");
-      if (saved) {
-        setAdvisorNotes(JSON.parse(saved));
-      }
-    } catch {
-      // Ignorar si no está disponible
+    if (!activeTenant?.id) {
+      setAdvisorNotes({});
+      setLeadTagsMap({});
+      setAssignmentsMap({});
+      return;
     }
-    setLeadTagsMap(getAllTagsMap());
-    setAssignmentsMap(getAllAssignmentsMap());
-  }, []);
+    try {
+      const saved = localStorage.getItem(`crm_advisor_notes:${activeTenant.id}`);
+      setAdvisorNotes(saved ? JSON.parse(saved) : {});
+    } catch {
+      setAdvisorNotes({});
+    }
+    setLeadTagsMap(getAllTagsMap(activeTenant.id));
+    setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
+  }, [activeTenant?.id]);
 
   // Sincronizar etiquetas desde Supabase (incluye las asignadas automáticamente por el bot)
   useEffect(() => {
@@ -417,7 +421,7 @@ export default function ChatPage() {
   };
 
   const handleAssignAgent = (contactId: string, agentId: string) => {
-    assignLeadAgent(contactId, agentId);
+    assignLeadAgent(contactId, agentId, activeTenant?.id);
     setAssignmentsMap((prev) => ({ ...prev, [contactId]: agentId }));
     setShowAgentPicker(false);
   };
@@ -425,8 +429,9 @@ export default function ChatPage() {
   const handleSaveNote = (contactId: string, text: string) => {
     const updated = { ...advisorNotes, [contactId]: text };
     setAdvisorNotes(updated);
+    if (!activeTenant?.id) return;
     try {
-      localStorage.setItem("crm_advisor_notes", JSON.stringify(updated));
+      localStorage.setItem(`crm_advisor_notes:${activeTenant.id}`, JSON.stringify(updated));
     } catch {
       // Ignorar
     }
@@ -448,31 +453,41 @@ export default function ChatPage() {
     };
   }, []);
 
-  // 1. Cargar lista de conversaciones
+  // 1. Cargar lista de conversaciones aislada estrictamente por tenant
   const fetchConversations = async () => {
+    if (!activeTenant?.id) {
+      setConversations([]);
+      setSelectedId(null);
+      setMessages([]);
+      setLoading(false);
+      return;
+    }
+
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from("conversations")
         .select("*, contacts(*)")
+        .eq("tenant_id", activeTenant.id)
         .order("last_message_at", { ascending: false });
 
-      if (activeTenant?.id) {
-        query = query.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data, error } = await query;
-
       if (error) {
-        console.warn("Aviso al consultar Supabase (usando datos locales de respaldo):", error.message);
-      } else if (data && data.length > 0) {
-        setConversations(data as Conversation[]);
-      } else if (!error && data && data.length === 0) {
+        console.warn("Aviso al consultar conversaciones:", error.message);
         setConversations([]);
+        return;
       }
 
-      // Si no hay id seleccionado, fijar el inicial
-      const currentList = (data && data.length > 0) ? (data as Conversation[]) : DEMO_CHAT_CONVERSATIONS;
-      if (!selectedId && currentList.length > 0) {
+      const currentList = (data || []) as Conversation[];
+      setConversations(currentList);
+
+      if (currentList.length === 0) {
+        setSelectedId(null);
+        setMessages([]);
+        return;
+      }
+
+      // Verificar que el chat seleccionado pertenezca a esta organización
+      const stillExists = selectedId && currentList.some((c) => c.id === selectedId);
+      if (!stillExists) {
         const urlParamId =
           typeof window !== "undefined"
             ? new URLSearchParams(window.location.search).get("id")
@@ -483,50 +498,41 @@ export default function ChatPage() {
           setMobileView("chat");
         } else if (typeof window !== "undefined" && window.innerWidth >= 1024) {
           setSelectedId(currentList[0].id);
+        } else {
+          setSelectedId(null);
         }
       }
     } catch (err: any) {
-      console.warn("Error de conexión con Supabase (Failed to fetch). Operando en modo local resiliente:", err?.message);
+      console.warn("Error cargando conversaciones:", err?.message);
     } finally {
       setLoading(false);
     }
   };
 
-  // 2. Cargar mensajes de la conversación activa
+  // 2. Cargar mensajes de la conversación activa (aislados por tenant)
   const fetchMessages = async (convId: string) => {
+    if (!activeTenant?.id || !convId) {
+      setMessages([]);
+      return;
+    }
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from("messages")
         .select("*")
+        .eq("tenant_id", activeTenant.id)
         .eq("conversation_id", convId)
         .order("created_at", { ascending: true });
 
-      if (activeTenant?.id) {
-        query = query.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data, error } = await query;
-
       if (error) {
-        console.warn("Aviso al cargar mensajes de Supabase:", error.message);
-        if (DEMO_CHAT_MESSAGES[convId]) {
-          setMessages(DEMO_CHAT_MESSAGES[convId]);
-        }
+        console.warn("Aviso al cargar mensajes:", error.message);
+        setMessages([]);
         return;
       }
 
-      if (data && data.length > 0) {
-        setMessages(data as Message[]);
-      } else if (DEMO_CHAT_MESSAGES[convId]) {
-        setMessages(DEMO_CHAT_MESSAGES[convId]);
-      } else {
-        setMessages([]);
-      }
+      setMessages((data || []) as Message[]);
     } catch (err: any) {
-      console.warn("Error de conexión al obtener mensajes (usando demo si existe):", err?.message);
-      if (DEMO_CHAT_MESSAGES[convId]) {
-        setMessages(DEMO_CHAT_MESSAGES[convId]);
-      }
+      console.warn("Error al obtener mensajes:", err?.message);
+      setMessages([]);
     }
   };
 
@@ -535,14 +541,18 @@ export default function ChatPage() {
   }, [activeTenant?.id]);
 
   useEffect(() => {
-    if (selectedId) {
+    if (selectedId && activeTenant?.id) {
       fetchMessages(selectedId);
+    } else {
+      setMessages([]);
     }
   }, [selectedId, activeTenant?.id]);
 
-  // 3. Suscripción a Supabase Realtime aislada por tenant
+  // 3. Suscripción a Supabase Realtime aislada estrictamente por tenant
   useEffect(() => {
-    const channelName = `chat-realtime-${activeTenant?.id || "global"}`;
+    if (!activeTenant?.id) return;
+
+    const channelName = `chat-realtime-${activeTenant.id}`;
     const channel = supabase
       .channel(channelName)
       .on(
@@ -551,7 +561,7 @@ export default function ChatPage() {
           event: "INSERT",
           schema: "public",
           table: "messages",
-          ...(activeTenant?.id ? { filter: `tenant_id=eq.${activeTenant.id}` } : {}),
+          filter: `tenant_id=eq.${activeTenant.id}`,
         },
         (payload) => {
           const newMsg = payload.new as Message;
@@ -580,7 +590,7 @@ export default function ChatPage() {
           event: "UPDATE",
           schema: "public",
           table: "conversations",
-          ...(activeTenant?.id ? { filter: `tenant_id=eq.${activeTenant.id}` } : {}),
+          filter: `tenant_id=eq.${activeTenant.id}`,
         },
         (payload) => {
           const updatedConv = payload.new as Conversation;

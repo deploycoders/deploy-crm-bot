@@ -17,9 +17,15 @@ export interface NotificationHistoryItem {
   createdAt: number; // timestamp ms
 }
 
-const STORAGE_KEY = "crm_notification_history_v2";
+const STORAGE_PREFIX = "crm_notification_history_v3";
 const MAX_ITEMS = 250;
 export const NOTIFICATIONS_UPDATED_EVENT = "crm:notifications-updated";
+
+function getStorageKey(tenantId?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const resolved = tenantId || localStorage.getItem("crm_active_tenant_id");
+  return resolved ? `${STORAGE_PREFIX}:${resolved}` : null;
+}
 
 function emitUpdate() {
   if (typeof window !== "undefined") {
@@ -27,10 +33,12 @@ function emitUpdate() {
   }
 }
 
-export function getNotificationHistory(): NotificationHistoryItem[] {
+export function getNotificationHistory(tenantId?: string | null): NotificationHistoryItem[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const key = getStorageKey(tenantId);
+    if (!key) return [];
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -43,13 +51,15 @@ export function getNotificationHistory(): NotificationHistoryItem[] {
   }
 }
 
-function saveNotificationHistory(items: NotificationHistoryItem[]) {
+function saveNotificationHistory(items: NotificationHistoryItem[], tenantId?: string | null) {
   if (typeof window === "undefined") return;
   try {
+    const key = getStorageKey(tenantId);
+    if (!key) return;
     const sorted = [...items]
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, MAX_ITEMS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+    localStorage.setItem(key, JSON.stringify(sorted));
   } catch {
     // ignore quota errors
   }
@@ -57,9 +67,10 @@ function saveNotificationHistory(items: NotificationHistoryItem[]) {
 }
 
 export function pushNotificationToHistory(
-  item: Omit<NotificationHistoryItem, "read"> & { read?: boolean }
+  item: Omit<NotificationHistoryItem, "read"> & { read?: boolean },
+  tenantId?: string | null
 ): NotificationHistoryItem[] {
-  const current = getNotificationHistory();
+  const current = getNotificationHistory(tenantId);
   const existsIdx = current.findIndex((i) => i.id === item.id);
   const fullItem: NotificationHistoryItem = {
     ...item,
@@ -78,31 +89,31 @@ export function pushNotificationToHistory(
     next = [fullItem, ...current];
   }
 
-  saveNotificationHistory(next);
+  saveNotificationHistory(next, tenantId);
   return next;
 }
 
-export function markNotificationRead(id: string): NotificationHistoryItem[] {
-  const current = getNotificationHistory();
+export function markNotificationRead(id: string, tenantId?: string | null): NotificationHistoryItem[] {
+  const current = getNotificationHistory(tenantId);
   const next = current.map((i) => (i.id === id ? { ...i, read: true } : i));
-  saveNotificationHistory(next);
+  saveNotificationHistory(next, tenantId);
   return next;
 }
 
-export function markAllNotificationsRead(): NotificationHistoryItem[] {
-  const current = getNotificationHistory();
+export function markAllNotificationsRead(tenantId?: string | null): NotificationHistoryItem[] {
+  const current = getNotificationHistory(tenantId);
   const next = current.map((i) => ({ ...i, read: true }));
-  saveNotificationHistory(next);
+  saveNotificationHistory(next, tenantId);
   return next;
 }
 
-export function clearNotificationHistory(): NotificationHistoryItem[] {
-  saveNotificationHistory([]);
+export function clearNotificationHistory(tenantId?: string | null): NotificationHistoryItem[] {
+  saveNotificationHistory([], tenantId);
   return [];
 }
 
-export function getUnreadNotificationCount(): number {
-  return getNotificationHistory().filter((i) => !i.read).length;
+export function getUnreadNotificationCount(tenantId?: string | null): number {
+  return getNotificationHistory(tenantId).filter((i) => !i.read).length;
 }
 
 const APPT_STATUS_LABELS: Record<string, string> = {
@@ -123,24 +134,27 @@ const APPT_STATUS_LABELS: Record<string, string> = {
 export async function hydrateRecentNotificationsFromDB(
   tenantId?: string | null
 ): Promise<NotificationHistoryItem[]> {
-  const existing = getNotificationHistory();
+  const resolvedTenantId =
+    tenantId || (typeof window !== "undefined" ? localStorage.getItem("crm_active_tenant_id") : null);
+
+  // ESTRICTO: Nunca consultar sin tenant_id activo (evita mezclar datos entre organizaciones)
+  if (!resolvedTenantId) {
+    return [];
+  }
+
+  const existing = getNotificationHistory(resolvedTenantId);
   const existingById = new Map(existing.map((i) => [i.id, i]));
   const merged = new Map<string, NotificationHistoryItem>(existingById);
 
   try {
-    // 1. Mensajes entrantes de clientes (hasta 60)
-    let msgsQuery = supabase
+    // 1. Mensajes entrantes de clientes (hasta 60) del tenant activo
+    const { data: recentMsgs, error: msgsError } = await supabase
       .from("messages")
       .select("id, conversation_id, content, created_at, conversations(id, tenant_id, unread_count, contacts(name, phone))")
+      .eq("tenant_id", resolvedTenantId)
       .eq("sender", "client")
       .order("created_at", { ascending: false })
       .limit(60);
-
-    if (tenantId) {
-      msgsQuery = msgsQuery.eq("tenant_id", tenantId);
-    }
-
-    const { data: recentMsgs, error: msgsError } = await msgsQuery;
 
     if (!msgsError && Array.isArray(recentMsgs)) {
       for (const m of recentMsgs as any[]) {
@@ -167,19 +181,14 @@ export async function hydrateRecentNotificationsFromDB(
       }
     }
 
-    // 2. Conversaciones que requieren asesor (waiting_agent o human_takeover)
-    let convsQuery = supabase
+    // 2. Conversaciones que requieren asesor (waiting_agent o human_takeover) del tenant activo
+    const { data: handoffConvs, error: convsError } = await supabase
       .from("conversations")
       .select("id, status, unread_count, last_message_preview, last_message_at, updated_at, contacts(name, phone)")
+      .eq("tenant_id", resolvedTenantId)
       .in("status", ["waiting_agent", "human_takeover"])
       .order("updated_at", { ascending: false })
       .limit(40);
-
-    if (tenantId) {
-      convsQuery = convsQuery.eq("tenant_id", tenantId);
-    }
-
-    const { data: handoffConvs, error: convsError } = await convsQuery;
 
     if (!convsError && Array.isArray(handoffConvs)) {
       for (const c of handoffConvs as any[]) {
@@ -209,18 +218,13 @@ export async function hydrateRecentNotificationsFromDB(
       }
     }
 
-    // 3. Citas en tenant_appointments (hasta 50)
-    let apptsQuery = supabase
+    // 3. Citas en tenant_appointments (hasta 50) del tenant activo
+    const { data: recentAppts, error: apptsError } = await supabase
       .from("tenant_appointments")
       .select("id, patient_name, patient_phone, title, reason, status, start_at, is_urgent, created_at, updated_at")
+      .eq("tenant_id", resolvedTenantId)
       .order("updated_at", { ascending: false })
       .limit(50);
-
-    if (tenantId) {
-      apptsQuery = apptsQuery.eq("tenant_id", tenantId);
-    }
-
-    const { data: recentAppts, error: apptsError } = await apptsQuery;
 
     if (!apptsError && Array.isArray(recentAppts)) {
       for (const a of recentAppts as any[]) {
@@ -258,6 +262,6 @@ export async function hydrateRecentNotificationsFromDB(
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, MAX_ITEMS);
 
-  saveNotificationHistory(next);
+  saveNotificationHistory(next, resolvedTenantId);
   return next;
 }

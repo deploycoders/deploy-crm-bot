@@ -147,22 +147,35 @@ export function GlobalNotifications() {
     }
   };
 
-  // Suscripción a Realtime de Supabase
+  // Suscripción a Realtime de Supabase aislada estrictamente por tenant activo
   useEffect(() => {
-    // 1. Escuchar nuevos mensajes entrantes de clientes
+    const currentTenantId = activeTenant?.id;
+    if (!currentTenantId) {
+      setNotifications([]);
+      return;
+    }
+
+    // 1. Escuchar nuevos mensajes entrantes de clientes de este tenant
     const channel = supabase
-      .channel("global-notification-alerts")
+      .channel(`global-notification-alerts-${currentTenantId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: `tenant_id=eq.${currentTenantId}`,
+        },
         async (payload) => {
           const newMsg = payload.new as {
             id: string;
+            tenant_id?: string;
             conversation_id: string;
             sender: string;
             content: string;
             created_at: string;
           };
+          if (newMsg.tenant_id && newMsg.tenant_id !== currentTenantId) return;
 
           if (newMsg.sender === "client") {
             const dedupeKey = `msg-${newMsg.conversation_id}-${newMsg.id}`;
@@ -230,13 +243,20 @@ export function GlobalNotifications() {
       )
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "conversations" },
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "conversations",
+          filter: `tenant_id=eq.${currentTenantId}`,
+        },
         async (payload) => {
           const updatedConv = payload.new as {
             id: string;
+            tenant_id?: string;
             status: string;
             last_message_preview?: string;
           };
+          if (updatedConv.tenant_id && updatedConv.tenant_id !== currentTenantId) return;
 
           // Si la conversación cambió a "waiting_agent" (remitido a un asesor)
           if (updatedConv.status === "waiting_agent") {
@@ -305,7 +325,12 @@ export function GlobalNotifications() {
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "tenant_appointments" },
+        {
+          event: "*",
+          schema: "public",
+          table: "tenant_appointments",
+          filter: `tenant_id=eq.${currentTenantId}`,
+        },
         (payload) => {
           const appt = (payload.new || payload.old) as {
             id?: string;

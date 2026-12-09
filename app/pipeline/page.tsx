@@ -116,19 +116,21 @@ export default function PipelinePage() {
     ? `crm_pipeline_stages_${activeTenant.id}`
     : LOCAL_STORAGE_STAGES_KEY;
 
-  // Cargar conversaciones y mapear al pipeline
+  // Cargar conversaciones y mapear al pipeline (aislado por tenant)
   const fetchPipelineData = async () => {
+    if (!activeTenant?.id) {
+      setLeads([]);
+      setTagsMap({});
+      setLoading(false);
+      return;
+    }
+
     try {
-      let query = supabase
+      const { data: convData, error } = await supabase
         .from("conversations")
         .select("*, contacts(*)")
+        .eq("tenant_id", activeTenant.id)
         .order("last_message_at", { ascending: false });
-
-      if (activeTenant?.id) {
-        query = query.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data: convData, error } = await query;
 
       if (error) throw error;
 

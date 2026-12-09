@@ -96,28 +96,36 @@ export const CRM_TAGS: CRMTag[] = [
 
 export const VALID_CRM_TAG_IDS = new Set(CRM_TAGS.map((t) => t.id));
 
-const LOCAL_STORAGE_KEY = "crm_lead_tags";
+const LOCAL_STORAGE_PREFIX = "crm_lead_tags";
 
-export function getAllTagsMap(): Record<string, string[]> {
+function getTagsStorageKey(tenantId?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const resolved = tenantId || localStorage.getItem("crm_active_tenant_id");
+  return resolved ? `${LOCAL_STORAGE_PREFIX}:${resolved}` : null;
+}
+
+export function getAllTagsMap(tenantId?: string | null): Record<string, string[]> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const key = getTagsStorageKey(tenantId);
+    if (!key) return {};
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
   }
 }
 
-export function getLeadTags(contactId: string): string[] {
-  const map = getAllTagsMap();
+export function getLeadTags(contactId: string, tenantId?: string | null): string[] {
+  const map = getAllTagsMap(tenantId);
   return map[contactId] || [];
 }
 
 /**
- * Alterna una etiqueta localmente y la sincroniza con la base de datos de Supabase.
+ * Alterna una etiqueta localmente (aislada por tenant) y la sincroniza con Supabase.
  */
 export function toggleLeadTag(contactId: string, tagId: string, tenantId?: string): string[] {
-  const map = getAllTagsMap();
+  const map = getAllTagsMap(tenantId);
   const current = map[contactId] || [];
   const exists = current.includes(tagId);
 
@@ -131,7 +139,8 @@ export function toggleLeadTag(contactId: string, tagId: string, tenantId?: strin
   map[contactId] = updated;
 
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(map));
+    const key = getTagsStorageKey(tenantId);
+    if (key) localStorage.setItem(key, JSON.stringify(map));
   } catch (err) {
     console.error("Error guardando tags en localStorage:", err);
   }
@@ -191,12 +200,13 @@ export async function loadTagsFromDB(tenantId: string): Promise<Record<string, s
     }
 
     if (typeof window !== "undefined") {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(dbMap));
+      const key = getTagsStorageKey(tenantId);
+      if (key) localStorage.setItem(key, JSON.stringify(dbMap));
     }
 
     return dbMap;
   } catch (err) {
     console.warn("Error cargando tags de base de datos:", err);
-    return getAllTagsMap();
+    return getAllTagsMap(tenantId);
   }
 }

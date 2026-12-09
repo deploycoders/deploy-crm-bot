@@ -13,18 +13,14 @@ export interface BotConfig {
 }
 
 export const DEFAULT_BOT_CONFIG: BotConfig = {
-  botName: "Antigravity",
-  companyName: "Deploy",
-  tone: "Cálido, servicial, conciso y directo para WhatsApp, usando emojis moderados 🚀💼",
-  customRules: "- No dar precios fijos ni cotizaciones cerradas si el alcance no está definido.\n- Horario de atención: todos los días.\n- Formas de pago: Pago Móvil, transferencias bancarias nacionales, Binance Pay (USDT) y divisas en efectivo.",
+  botName: "Asistente Virtual",
+  companyName: "Mi Empresa",
+  tone: "Profesional, amable, conciso y directo para WhatsApp.",
+  customRules:
+    "- Responde únicamente con la información oficial configurada para este negocio.\n- No inventes precios ni disponibilidad si no están definidos.",
   handoffAlertPhone: "",
   followupTemplateName: "seguimiento_comercial",
-  faqs: [
-    { id: "faq-1", question: "¿Cuáles son las modalidades de trabajo y tiempos de entrega?", answer: "En Deploy trabajamos bajo metodologías ágiles con entregables por etapas. Los tiempos varían según el alcance del proyecto; una landing page de alta conversión suele entregarse entre 3 y 7 días hábiles." },
-    { id: "faq-2", question: "¿Qué tecnologías y servicios ofrecen?", answer: "Desarrollo web moderno (Next.js, React y Node.js), aplicaciones móviles PWA, chatbots con inteligencia artificial para WhatsApp, automatizaciones de procesos (AppSheet y APIs) e infraestructura cloud (Vercel, Supabase y Cloudflare)." },
-    { id: "faq-3", question: "¿Cómo puedo solicitar una cotización o presupuesto formal?", answer: "Para un presupuesto exacto y adaptado a tus necesidades, el equipo comercial revisa los requerimientos del proyecto." },
-    { id: "faq-4", question: "¿Ofrecen soporte técnico para sistemas ya desarrollados?", answer: "Sí, brindamos mantenimiento preventivo y correctivo, solución de fallas, monitoreo de infraestructura y optimización continua de aplicaciones activas." },
-  ],
+  faqs: [],
 };
 
 /** Política estable; los datos variables se agregan debajo como fuente oficial. */
@@ -106,21 +102,41 @@ export async function getActiveBotConfig(tenantId: string): Promise<BotConfig> {
   const now = Date.now();
   const cached = configCache.get(tenantId);
   if (cached && now - cached.cachedAt < CACHE_TTL_MS) return cached.config;
+
+  let tenantCompanyName = DEFAULT_BOT_CONFIG.companyName;
   try {
-    const { data, error } = await getSupabaseAdmin()
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin
       .from("tenant_bot_settings")
       .select("value")
       .eq("tenant_id", tenantId)
       .eq("key", "system_prompt_config")
       .maybeSingle();
+
     if (!error && data?.value) {
       const mergedConfig: BotConfig = { ...DEFAULT_BOT_CONFIG, ...data.value };
       configCache.set(tenantId, { config: mergedConfig, cachedAt: now });
       return mergedConfig;
     }
-  } catch { /* use local configuration */ }
-  configCache.set(tenantId, { config: DEFAULT_BOT_CONFIG, cachedAt: now });
-  return DEFAULT_BOT_CONFIG;
+
+    const { data: tenantRow } = await admin
+      .from("tenants")
+      .select("name")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (tenantRow?.name) {
+      tenantCompanyName = tenantRow.name;
+    }
+  } catch {
+    /* use tenant-isolated fallback */
+  }
+
+  const tenantDefault: BotConfig = {
+    ...DEFAULT_BOT_CONFIG,
+    companyName: tenantCompanyName,
+  };
+  configCache.set(tenantId, { config: tenantDefault, cachedAt: now });
+  return tenantDefault;
 }
 
 export async function saveBotConfig(tenantId: string, config: Partial<BotConfig>): Promise<{ success: boolean; error?: string }> {
@@ -156,7 +172,7 @@ export function buildDynamicSystemPrompt(
   const calendarBlock = availabilityContext ? `\n\n${availabilityContext}\n` : "";
 
   return `
-Eres ${config.botName || "Antigravity"}, el asesor comercial de ventas e inteligencia conversacional de ${config.companyName || "Deploy"}.
+Eres ${config.botName || "Asistente Virtual"}, el asistente comercial y de atención de ${config.companyName || "nuestra empresa"}.
 
 ${BUSINESS_RESPONSE_RULES}
 

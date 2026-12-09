@@ -38,16 +38,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Organización no encontrada" }, { status: 404 });
     }
 
-    // Asegurar que el superadmin tenga membresía activa en este tenant para RLS
-    await admin.from("organization_members").upsert(
-      {
-        tenant_id: tenant.id,
-        user_id: user.id,
-        role: "owner",
-        is_active: true,
-      },
-      { onConflict: "tenant_id,user_id" }
-    );
+    // No insertar al SuperAdmin en organization_members del cliente para no contaminar su lista de equipo.
+    // getTenantContext() autoriza nativamente al SuperAdmin mediante X-Tenant-Id.
 
     return NextResponse.json({
       success: true,

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronRight, Menu, Moon, Sun } from "lucide-react";
+import { Bell, Building2, ChevronRight, Lock, LogOut, Menu, Moon, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Sidebar } from "@/components/Sidebar";
@@ -18,7 +18,7 @@ import {
 const SIDEBAR_STORAGE_KEY = "crm_sidebar_collapsed";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading, activeTenant, tenants, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
@@ -89,6 +89,63 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     return null;
   }
 
+  const isSuperAdmin =
+    user?.role === "superadmin" || user?.email?.toLowerCase() === "admin@salesbot.crm";
+
+  // Bloqueo para usuarios sin organización asignada
+  if (!isSuperAdmin && tenants.length === 0) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
+        <div className="w-full max-w-sm rounded-xl border border-line bg-panel p-6 space-y-4">
+          <div className="mx-auto size-11 rounded-xl border border-line bg-surface-container flex items-center justify-center text-on-surface-variant">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-base font-semibold text-on-surface">Sin espacio asignado</h1>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Tu cuenta aún no está vinculada a ninguna empresa activa. Solicita acceso al administrador.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full h-9 rounded-[10px] border border-line bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Bloqueo de cuenta suspendida (para clientes cuyo tenant tiene is_active = false)
+  if (!isSuperAdmin && activeTenant && activeTenant.isActive === false) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
+        <div className="w-full max-w-sm rounded-xl border border-error/30 bg-panel p-6 space-y-4">
+          <div className="mx-auto size-11 rounded-xl border border-error/30 bg-error/10 flex items-center justify-center text-error">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-base font-semibold text-on-surface">Espacio de trabajo suspendido</h1>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              El acceso a <strong className="text-on-surface">{activeTenant.name}</strong> se encuentra temporalmente pausado. Contacta a soporte para reactivar tu servicio.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full h-9 rounded-[10px] border border-line bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const userInitial = user?.name ? user.name.slice(0, 2).toUpperCase() : "US";
 
   const getSectionTitle = () => {
@@ -105,7 +162,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     return "Panel";
   };
 
-  const orgName = user?.activeTenant?.name || "Organización principal";
+  const orgName = activeTenant?.name || user?.activeTenant?.name || "Mi empresa";
   const sectionTitle = getSectionTitle();
   const isChatPage = pathname.startsWith("/chat");
 
@@ -246,8 +303,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          {/* Área de contenido */}
+          {/* Área de contenido aislada por tenant (remonta limpio al cambiar de organización) */}
           <main
+            key={activeTenant?.id || "no-tenant"}
             className={`relative bg-background ${
               isChatPage
                 ? "pt-0 md:pt-14 pb-0 md:pb-0 h-[100dvh] md:h-screen overflow-hidden"

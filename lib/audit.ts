@@ -31,8 +31,14 @@ export interface AuditEvent {
   tenantId?: string;
 }
 
-const LOCAL_AUDIT_KEY = "crm_audit_trail";
+const LOCAL_AUDIT_PREFIX = "crm_audit_trail";
 const MAX_LOCAL_EVENTS = 200;
+
+function getAuditStorageKey(tenantId?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const resolved = tenantId || localStorage.getItem("crm_active_tenant_id");
+  return resolved ? `${LOCAL_AUDIT_PREFIX}:${resolved}` : null;
+}
 
 function generateEventId(): string {
   return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -41,31 +47,36 @@ function generateEventId(): string {
 function saveToLocalCache(event: AuditEvent): void {
   if (typeof window === "undefined") return;
   try {
-    const raw = localStorage.getItem(LOCAL_AUDIT_KEY);
+    const key = getAuditStorageKey(event.tenantId);
+    if (!key) return;
+    const raw = localStorage.getItem(key);
     const events: AuditEvent[] = raw ? JSON.parse(raw) : [];
     events.unshift(event);
     if (events.length > MAX_LOCAL_EVENTS) {
       events.splice(MAX_LOCAL_EVENTS);
     }
-    localStorage.setItem(LOCAL_AUDIT_KEY, JSON.stringify(events));
+    localStorage.setItem(key, JSON.stringify(events));
   } catch {
     // ignore
   }
 }
 
-export function getLocalAuditLog(): AuditEvent[] {
+export function getLocalAuditLog(tenantId?: string | null): AuditEvent[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(LOCAL_AUDIT_KEY);
+    const key = getAuditStorageKey(tenantId);
+    if (!key) return [];
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-export function clearLocalAuditLog(): void {
+export function clearLocalAuditLog(tenantId?: string | null): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(LOCAL_AUDIT_KEY);
+  const key = getAuditStorageKey(tenantId);
+  if (key) localStorage.removeItem(key);
 }
 
 /**

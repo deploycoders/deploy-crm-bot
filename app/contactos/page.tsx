@@ -38,36 +38,31 @@ export default function ContactosPage() {
   const [tagsMap, setTagsMap] = useState<Record<string, string[]>>({});
 
   const fetchContacts = async () => {
+    if (!activeTenant?.id) {
+      setContacts([]);
+      setTagsMap({});
+      setLoading(false);
+      return;
+    }
+
     try {
-      const loadedTags = activeTenant?.id
-        ? await loadTagsFromDB(activeTenant.id)
-        : getAllTagsMap();
+      const loadedTags = await loadTagsFromDB(activeTenant.id);
       setTagsMap(loadedTags);
 
-      // 1. Obtener contactos del tenant activo
-      let contactsQuery = supabase
+      // 1. Obtener contactos estrictamente del tenant activo
+      const { data: contactsData, error: contactsError } = await supabase
         .from("contacts")
         .select("*")
+        .eq("tenant_id", activeTenant.id)
         .order("created_at", { ascending: false });
-
-      if (activeTenant?.id) {
-        contactsQuery = contactsQuery.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data: contactsData, error: contactsError } = await contactsQuery;
 
       if (contactsError) throw contactsError;
 
-      // 2. Obtener conversaciones asociadas del tenant activo
-      let convQuery = supabase
+      // 2. Obtener conversaciones asociadas estrictamente del tenant activo
+      const { data: convData } = await supabase
         .from("conversations")
-        .select("id, contact_id, status, last_message_preview, last_message_at");
-
-      if (activeTenant?.id) {
-        convQuery = convQuery.eq("tenant_id", activeTenant.id);
-      }
-
-      const { data: convData } = await convQuery;
+        .select("id, contact_id, status, last_message_preview, last_message_at")
+        .eq("tenant_id", activeTenant.id);
 
       const convMap = new Map();
       convData?.forEach((c) => {

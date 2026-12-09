@@ -108,36 +108,67 @@ export async function POST(request: NextRequest) {
         const value = change.value;
         if (!value) continue;
 
-        // Meta identifies the receiving business number on each event. That
-        // immutable provider ID is the only supported way to resolve a tenant.
-        const phoneNumberId = value.metadata?.phone_number_id;
-        const { data: channel } = phoneNumberId
-          ? await supabase
-              .from("tenant_channels")
-              .select("tenant_id")
-              .eq("provider", "whatsapp")
-              .eq("external_id", phoneNumberId)
-              .eq("is_active", true)
-              .maybeSingle()
-          : { data: null };
+        // Meta identifies the receiving business number on each event.
+        const phoneNumberId = value.metadata?.phone_number_id
+          ? String(value.metadata.phone_number_id).trim()
+          : "";
+        const displayPhoneDigits = value.metadata?.display_phone_number
+          ? String(value.metadata.display_phone_number).replace(/\D/g, "")
+          : "";
 
-        let tenantId = channel?.tenant_id;
-
-        // Fallback seguro: si el phoneNumberId coincide con el configurado en variables de entorno
-        // pero aún no está registrado en tenant_channels, asociar al tenant principal/legacy.
-        if (!tenantId && phoneNumberId && phoneNumberId === process.env.WHATSAPP_PHONE_NUMBER_ID) {
-          const { data: defaultTenant } = await supabase
-            .from("tenants")
-            .select("id")
+        let channel: any = null;
+        if (phoneNumberId) {
+          const { data: byId } = await supabase
+            .from("tenant_channels")
+            .select("tenant_id, tenants(id, is_active)")
+            .eq("provider", "whatsapp")
+            .eq("external_id", phoneNumberId)
             .eq("is_active", true)
-            .order("created_at", { ascending: true })
-            .limit(1)
             .maybeSingle();
-          tenantId = defaultTenant?.id;
+          channel = byId;
+        }
+
+        // Respaldo por si el administrador registró los dígitos del número en lugar del Phone Number ID
+        if (!channel && displayPhoneDigits) {
+          const { data: byDigits } = await supabase
+            .from("tenant_channels")
+            .select("tenant_id, tenants(id, is_active)")
+            .eq("provider", "whatsapp")
+            .in("external_id", [
+              displayPhoneDigits,
+              `+${displayPhoneDigits}`,
+              displayPhoneDigits.replace(/^58/, "0"),
+            ])
+            .eq("is_active", true)
+            .maybeSingle();
+          channel = byDigits;
+        }
+
+        if (channel?.tenants && channel.tenants.is_active === false) {
+          console.warn(
+            `Webhook pausado: el tenant ${channel.tenant_id} se encuentra suspendido (is_active = false).`
+          );
+          continue;
+        }
+
+        let tenantId: string | undefined = channel?.tenant_id;
+
+        // Fallback exclusivo para la organización 'legacy' sólo si coincide exactamente con WHATSAPP_PHONE_NUMBER_ID
+        if (!tenantId && phoneNumberId && phoneNumberId === process.env.WHATSAPP_PHONE_NUMBER_ID) {
+          const { data: legacyTenant } = await supabase
+            .from("tenants")
+            .select("id, is_active")
+            .eq("slug", "legacy")
+            .maybeSingle();
+          if (legacyTenant?.is_active !== false) {
+            tenantId = legacyTenant?.id;
+          }
         }
 
         if (!tenantId) {
-          console.warn(`Webhook ignorado: canal WhatsApp no asociado a un tenant (${phoneNumberId || "sin phone_number_id"}).`);
+          console.warn(
+            `Webhook ignorado: canal WhatsApp no asociado a ningún tenant activo (${phoneNumberId || "sin phone_number_id"}).`
+          );
           continue;
         }
 

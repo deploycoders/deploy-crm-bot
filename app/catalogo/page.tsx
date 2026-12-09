@@ -62,7 +62,7 @@ export default function CatalogoPage() {
     if (!activeTenant?.id) return;
     setLoading(true);
     try {
-      const headers = await tenantRequestHeaders();
+      const headers = await tenantRequestHeaders(activeTenant?.id);
       const res = await fetch("/api/catalog?limit=100", { headers });
       const data = await res.json();
       if (res.ok && data.items) {
@@ -151,7 +151,7 @@ export default function CatalogoPage() {
     };
 
     try {
-      const headers = await tenantRequestHeaders();
+      const headers = await tenantRequestHeaders(activeTenant?.id);
       const res = await fetch("/api/catalog", {
         method: editingItem ? "PUT" : "POST",
         headers,
@@ -178,7 +178,7 @@ export default function CatalogoPage() {
     }
 
     try {
-      const headers = await tenantRequestHeaders();
+      const headers = await tenantRequestHeaders(activeTenant?.id);
       const res = await fetch(`/api/catalog?id=${id}`, {
         method: "DELETE",
         headers,
@@ -195,7 +195,7 @@ export default function CatalogoPage() {
   const handleQuickStock = async (item: CatalogItem, delta: number) => {
     const newQty = Math.max(0, item.stock_qty + delta);
     try {
-      const headers = await tenantRequestHeaders();
+      const headers = await tenantRequestHeaders(activeTenant?.id);
       const res = await fetch("/api/catalog", {
         method: "PUT",
         headers,

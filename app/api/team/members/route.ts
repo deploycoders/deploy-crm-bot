@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
           const { data: userData } = await admin.auth.admin.getUserById(m.user_id);
           const u = userData?.user;
           const meta = u?.user_metadata || {};
+          const isSuperAccount =
+            u?.email?.toLowerCase() === "admin@salesbot.crm" || meta.role === "superadmin";
           return {
             userId: m.user_id,
             tenantId: m.tenant_id,
@@ -37,6 +39,7 @@ export async function GET(request: NextRequest) {
             email: u?.email || "Sin correo",
             name: meta.name || (u?.email ? u.email.split("@")[0] : "Miembro"),
             avatar: meta.avatar,
+            _isSuperAccount: isSuperAccount,
           };
         } catch {
           return {
@@ -52,7 +55,13 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    return NextResponse.json({ success: true, members: enrichedMembers });
+    // Ocultar la cuenta SuperAdmin de soporte en organizaciones de clientes (donde haya otros miembros)
+    const visibleMembers =
+      enrichedMembers.length > 1 && !tenant.isSuperAdmin
+        ? enrichedMembers.filter((m: any) => !m._isSuperAccount)
+        : enrichedMembers;
+
+    return NextResponse.json({ success: true, members: visibleMembers });
   } catch (error: any) {
     console.error("[team:members:GET] Error:", error);
     return NextResponse.json({ success: false, error: error.message || "Error interno" }, { status: 500 });

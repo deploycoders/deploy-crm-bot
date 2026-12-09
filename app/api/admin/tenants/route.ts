@@ -209,17 +209,27 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Vincular también al SuperAdmin como soporte técnico del nuevo tenant
-    if (superAdmin.id !== ownerUserId) {
-      await admin.from("organization_members").insert({
+    // 3. Inicializar configuración limpia del asistente propia de esta nueva empresa
+    await admin.from("tenant_bot_settings").upsert(
+      {
         tenant_id: tenant.id,
-        user_id: superAdmin.id,
-        role: "owner",
-        is_active: true,
-      });
-    }
+        key: "system_prompt_config",
+        value: {
+          botName: "Asistente Virtual",
+          companyName: tenant.name,
+          tone: "Profesional, amable, conciso y directo para WhatsApp.",
+          customRules: "- Responde únicamente con información oficial configurada en este espacio de trabajo.",
+          handoffAlertPhone: "",
+          followupTemplateName: "seguimiento_comercial",
+          faqs: [],
+          updatedAt: new Date().toISOString(),
+        },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "tenant_id,key" }
+    );
 
-    // 3. Si se suministra Phone Number ID de WhatsApp, registrar canal
+    // 4. Si se suministra Phone Number ID de WhatsApp, registrar canal
     if (whatsappPhoneNumberId && whatsappPhoneNumberId.trim()) {
       await admin.from("tenant_channels").insert({
         tenant_id: tenant.id,

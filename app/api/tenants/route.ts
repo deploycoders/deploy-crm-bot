@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { isSuperAdminUser } from "@/lib/tenant";
 
 /**
  * GET /api/tenants
- * Retorna las organizaciones donde el usuario autenticado tiene membresía activa.
+ * Retorna las organizaciones del usuario autenticado.
+ * - SuperAdmin recibe todas las organizaciones para soporte y cambio rápido.
+ * - Clientes reciben únicamente las organizaciones donde tienen membresía activa,
+ *   con `isActive` reflejando el estado real de suspensión de la empresa.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -20,13 +24,35 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Token inválido" }, { status: 401 });
     }
 
-    const userId = userResult.user.id;
+    const user = userResult.user;
+
+    if (isSuperAdminUser(user)) {
+      const { data: allTenants, error: tErr } = await admin
+        .from("tenants")
+        .select("id, slug, name, is_active, created_at")
+        .order("created_at", { ascending: true });
+
+      if (tErr) {
+        return NextResponse.json({ success: false, error: tErr.message }, { status: 500 });
+      }
+
+      const tenants = (allTenants || []).map((t: any) => ({
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        role: "owner" as const,
+        isActive: t.is_active !== false,
+      }));
+
+      return NextResponse.json({ success: true, tenants, isSuperAdmin: true });
+    }
 
     const { data: members, error } = await admin
       .from("organization_members")
       .select("tenant_id, role, is_active, tenants(id, slug, name, is_active)")
-      .eq("user_id", userId)
-      .eq("is_active", true);
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
 
     if (error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -39,10 +65,10 @@ export async function GET(request: NextRequest) {
         slug: m.tenants.slug,
         name: m.tenants.name,
         role: m.role,
-        isActive: m.is_active,
+        isActive: Boolean(m.is_active && m.tenants.is_active !== false),
       }));
 
-    return NextResponse.json({ success: true, tenants });
+    return NextResponse.json({ success: true, tenants, isSuperAdmin: false });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message || "Error interno" }, { status: 500 });
   }
@@ -50,7 +76,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/tenants
- * Crea una nueva organización y vincula al usuario actual como 'owner'.
+ * Crea una nueva organización (solo SuperAdmin).
  */
 export async function POST(request: NextRequest) {
   try {
@@ -67,17 +93,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Token inválido" }, { status: 401 });
     }
 
-    const email = (userResult.user.email || "").toLowerCase();
-    const superAdminEmails = (process.env.SUPERADMIN_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    const isSuperAdmin =
-      email === "admin@salesbot.crm" ||
-      userResult.user.user_metadata?.role === "superadmin" ||
-      superAdminEmails.includes(email);
-
-    if (!isSuperAdmin) {
+    if (!isSuperAdminUser(userResult.user)) {
       return NextResponse.json(
         { success: false, error: "Solo el administrador SaaS puede crear nuevas organizaciones." },
         { status: 403 }
@@ -91,7 +107,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "El nombre es obligatorio" }, { status: 400 });
     }
 
-    // Generar slug si no se envía
     const generatedSlug = (slug || name)
       .toLowerCase()
       .trim()
@@ -101,7 +116,6 @@ export async function POST(request: NextRequest) {
 
     const finalSlug = generatedSlug || `org-${Date.now().toString(36)}`;
 
-    // Crear tenant
     const { data: tenant, error: tenantErr } = await admin
       .from("tenants")
       .insert({
@@ -122,19 +136,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: tenantErr.message }, { status: 500 });
     }
 
-    // Vincular al usuario como 'owner'
-    const { error: memberErr } = await admin
-      .from("organization_members")
-      .insert({
+    // Inicializar configuración aislada del asistente para esta nueva organización
+    await admin.from("tenant_bot_settings").upsert(
+      {
         tenant_id: tenant.id,
-        user_id: userResult.user.id,
-        role: "owner",
-        is_active: true,
-      });
-
-    if (memberErr) {
-      return NextResponse.json({ success: false, error: memberErr.message }, { status: 500 });
-    }
+        key: "system_prompt_config",
+        value: {
+          botName: "Asistente Virtual",
+          companyName: tenant.name,
+          tone: "Profesional, amable, conciso y directo para WhatsApp.",
+          customRules: "- Atiende con cortesía y solicita los datos necesarios antes de confirmar.",
+          handoffAlertPhone: "",
+          followupTemplateName: "seguimiento_comercial",
+          faqs: [],
+          updatedAt: new Date().toISOString(),
+        },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "tenant_id,key" }
+    );
 
     return NextResponse.json({
       success: true,
@@ -150,4 +170,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: error.message || "Error interno" }, { status: 500 });
   }
 }
-

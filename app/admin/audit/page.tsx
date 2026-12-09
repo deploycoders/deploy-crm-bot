@@ -74,13 +74,20 @@ export default function AuditLogPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadEvents = async () => {
+    if (!activeTenant?.id) {
+      setEvents([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
     try {
-      // Primero cargar del cache local
-      const local = getLocalAuditLog();
+      // Primero cargar del cache local aislado de esta organización
+      const local = getLocalAuditLog(activeTenant.id);
       setEvents(local);
 
       // Luego cargar del servidor autenticado para el tenant activo
-      const headers = await tenantRequestHeaders(activeTenant?.id);
+      const headers = await tenantRequestHeaders(activeTenant.id);
       const res = await fetch("/api/audit?limit=100", { headers });
       if (res.ok) {
         const data = await res.json();

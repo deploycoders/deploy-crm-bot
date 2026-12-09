@@ -58,12 +58,16 @@ export default function ConfiguracionPage() {
   const [testResponse, setTestResponse] = useState<string | null>(null);
   const [testingAI, setTestingAI] = useState(false);
 
-  // Cargar configuración desde la API
+  // Cargar configuración desde la API (estrictamente cuando activeTenant esté listo)
   useEffect(() => {
+    if (!activeTenant?.id) return;
+
     async function fetchConfig() {
+      setLoadingConfig(true);
       try {
         const res = await fetch("/api/bot-settings", {
-          headers: await tenantRequestHeaders(activeTenant?.id),
+          headers: await tenantRequestHeaders(activeTenant!.id),
+          cache: "no-store",
         });
         const data = await res.json();
         if (data.success && data.config) {
@@ -77,16 +81,19 @@ export default function ConfiguracionPage() {
     }
 
     async function fetchWaChannel() {
-      if (!activeTenant?.id) return;
       setLoadingWa(true);
       try {
-        const headers = await tenantRequestHeaders(activeTenant.id);
-        const res = await fetch("/api/channels/whatsapp", { headers });
+        const headers = await tenantRequestHeaders(activeTenant!.id);
+        const res = await fetch("/api/channels/whatsapp", { headers, cache: "no-store" });
         const data = await res.json();
         if (data.success && data.channel) {
           setWaPhoneId(data.channel.phoneNumberId || "");
-          setWaDisplayName(data.channel.displayName || "WhatsApp");
+          setWaDisplayName(data.channel.displayName || "WhatsApp Principal");
           setWaMaskedToken(data.channel.maskedToken || "");
+        } else {
+          setWaPhoneId("");
+          setWaDisplayName("WhatsApp Principal");
+          setWaMaskedToken("");
         }
       } catch (err) {
         console.warn("Error cargando canal WhatsApp:", err);
