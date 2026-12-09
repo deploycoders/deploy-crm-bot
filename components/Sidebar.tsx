@@ -465,21 +465,25 @@ export function Sidebar({
             className={`flex items-center ${collapsed ? "justify-center" : "justify-between gap-2 px-1"
               }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
+            <Link
+              href="/perfil"
+              title="Mi perfil y contraseña"
+              className="flex items-center gap-2.5 min-w-0 group"
+            >
+              <div className="size-8 rounded-full bg-surface-container border border-line group-hover:border-primary/50 flex items-center justify-center text-xs font-semibold text-on-surface shrink-0 transition-colors">
                 {userInitials}
               </div>
               {!collapsed && (
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-on-surface truncate leading-tight">
+                  <p className="text-xs font-medium text-on-surface group-hover:text-primary truncate leading-tight transition-colors">
                     {userName}
                   </p>
                   <p className="text-[11px] text-outline truncate leading-tight mt-0.5">
-                    {user?.email || "Usuario CRM"}
+                    {user?.email || "Usuario"}
                   </p>
                 </div>
               )}
-            </div>
+            </Link>
 
             {!collapsed && (
               <button
@@ -649,19 +653,23 @@ export function Sidebar({
               )}
 
               <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
+                <Link
+                  href="/perfil"
+                  onClick={onCloseMobile}
+                  className="flex items-center gap-2.5 min-w-0 group"
+                >
+                  <div className="size-8 rounded-full bg-surface-container border border-line group-hover:border-primary/50 flex items-center justify-center text-xs font-semibold text-on-surface shrink-0 transition-colors">
                     {userInitials}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-on-surface truncate leading-tight">
+                    <p className="text-xs font-medium text-on-surface group-hover:text-primary truncate leading-tight transition-colors">
                       {userName}
                     </p>
                     <p className="text-[11px] text-outline truncate leading-tight mt-0.5">
                       {user?.email || "Usuario"}
                     </p>
                   </div>
-                </div>
+                </Link>
                 <button
                   onClick={() => {
                     onCloseMobile?.();

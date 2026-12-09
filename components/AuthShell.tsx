@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Building2, ChevronRight, Lock, LogOut, Menu, Moon, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +29,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   const isLoginPage = pathname === "/login";
+  const isResetPasswordPage = pathname === "/reset-password";
+  const isPublicAuthPage = isLoginPage || isResetPasswordPage;
 
   useEffect(() => {
     const syncUnread = () => setUnreadNotifications(getUnreadNotificationCount());
@@ -59,15 +62,15 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading) {
-      if (!isAuthenticated && !isLoginPage) {
+      if (!isAuthenticated && !isPublicAuthPage) {
         router.replace("/login");
       } else if (isAuthenticated && isLoginPage) {
         router.replace("/");
       }
     }
-  }, [isAuthenticated, loading, isLoginPage, router]);
+  }, [isAuthenticated, loading, isLoginPage, isPublicAuthPage, router]);
 
-  if (isLoginPage) {
+  if (isPublicAuthPage) {
     return <>{children}</>;
   }
 
@@ -157,6 +160,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     if (pathname.startsWith("/citas")) return "Agenda";
     if (pathname.startsWith("/equipo")) return "Equipo";
     if (pathname.startsWith("/configuracion")) return "Configuración";
+    if (pathname.startsWith("/perfil")) return "Mi perfil";
     if (pathname.startsWith("/admin/tenants")) return "Tenants";
     if (pathname.startsWith("/admin/audit")) return "Auditoría";
     return "Panel";
@@ -239,12 +243,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </button>
-              <div
-                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs"
-                title={user?.name || "Usuario"}
+              <Link
+                href="/perfil"
+                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs hover:border-primary/50 transition-colors"
+                title={`${user?.name || "Usuario"} — Mi perfil`}
               >
                 {userInitial}
-              </div>
+              </Link>
             </div>
           </header>
 
@@ -294,12 +299,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                 )}
               </button>
 
-              <div
-                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs"
-                title={user?.name || "Usuario"}
+              <Link
+                href="/perfil"
+                className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-on-surface font-semibold text-xs hover:border-primary/50 transition-colors"
+                title={`${user?.name || "Usuario"} — Mi perfil`}
               >
                 {userInitial}
-              </div>
+              </Link>
             </div>
           </header>
 

@@ -22,6 +22,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/citas") ||
     pathname.startsWith("/equipo") ||
     pathname.startsWith("/configuracion") ||
+    pathname.startsWith("/perfil") ||
     pathname.startsWith("/admin");
 
   // Autenticación estricta: Redirigir al login si no tiene sesión activa

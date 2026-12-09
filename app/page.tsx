@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 
 interface ConversationRow {
   id: string;
@@ -311,6 +312,9 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* Checklist de Onboarding (solo visible mientras falten pasos iniciales) */}
+      <OnboardingChecklist />
 
       {/* 4. Grid de 4 Métricas (2x2 en mobile, 4 columnas en desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
