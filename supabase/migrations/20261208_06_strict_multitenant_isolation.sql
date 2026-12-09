@@ -31,7 +31,7 @@ SET search_path = public
 AS $$
   SELECT COALESCE(
     lower(auth.jwt() ->> 'email') = 'admin@salesbot.crm'
-    OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'superadmin',
+    OR (auth.jwt() -> 'app_metadata' ->> 'role') = 'superadmin',
     false
   );
 $$;
