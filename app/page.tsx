@@ -260,9 +260,6 @@ export default function DashboardPage() {
     <div className="flex flex-col w-full p-4 sm:p-6 lg:px-8 space-y-5">
       {/* 1. Sub-header / Pill Badge Row */}
       <div className="flex items-center justify-between text-xs">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-        </div>
 
         <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
           <RefreshCw className="w-3.5 h-3.5 text-outline" />
