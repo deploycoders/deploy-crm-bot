@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { isSuperAdminUser } from "@/lib/tenant";
 
 async function verifySuperAdmin(request: NextRequest) {
   const authorization = request.headers.get("authorization");
@@ -10,14 +11,8 @@ async function verifySuperAdmin(request: NextRequest) {
   const { data: userResult, error: userError } = await admin.auth.getUser(token);
   if (userError || !userResult.user) return null;
 
-  const user = userResult.user;
-  const isSuper =
-    user.user_metadata?.role === "superadmin" ||
-    user.email?.toLowerCase() === "admin@salesbot.crm" ||
-    (user.user_metadata?.permissions as string[])?.includes("*");
-
-  if (!isSuper) return null;
-  return user;
+  if (!isSuperAdminUser(userResult.user)) return null;
+  return userResult.user;
 }
 
 /**

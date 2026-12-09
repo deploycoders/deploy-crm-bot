@@ -189,7 +189,6 @@ export function Sidebar({
   const userInitials = userName.slice(0, 2).toUpperCase();
   const isSuperAdmin =
     user?.role === "superadmin" ||
-    user?.permissions?.includes("*") ||
     user?.email?.toLowerCase() === "admin@salesbot.crm";
 
   const navGroups: NavGroup[] = [
@@ -251,14 +250,14 @@ export function Sidebar({
         },
         ...(isSuperAdmin
           ? [
-              {
-                href: "/admin/tenants",
-                label: "Tenants",
-                icon: Shield,
-                badge: "SaaS",
-                activeMatch: (p: string) => p.startsWith("/admin/tenants"),
-              },
-            ]
+            {
+              href: "/admin/tenants",
+              label: "Tenants",
+              icon: Shield,
+              badge: "SaaS",
+              activeMatch: (p: string) => p.startsWith("/admin/tenants"),
+            },
+          ]
           : []),
         {
           href: "/configuracion",
@@ -279,24 +278,18 @@ export function Sidebar({
   return (
     <>
       <aside
-        className={`hidden md:flex fixed left-0 top-0 h-full bg-surface-container-lowest border-r border-line z-50 flex-col justify-between transition-[width] duration-200 ${
-          collapsed ? "w-[68px]" : "w-[240px]"
-        }`}
+        className={`hidden md:flex fixed left-0 top-0 h-full bg-surface-container-lowest border-r border-line z-50 flex-col justify-between transition-[width] duration-200 ${collapsed ? "w-[68px]" : "w-[240px]"
+          }`}
       >
         <div className="flex flex-col min-h-0 flex-1">
           {/* Header de Marca + Botón Colapsar */}
           <div
-            className={`h-14 flex items-center border-b border-line shrink-0 ${
-              collapsed ? "justify-center px-2" : "justify-between px-4"
-            }`}
+            className={`h-14 flex items-center border-b border-line shrink-0 ${collapsed ? "justify-center px-2" : "justify-between px-4"
+              }`}
           >
             {!collapsed ? (
               <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
                 <WappyLogo variant="wordmark" className="h-5 w-auto shrink-0" />
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-[10px] font-medium text-primary shrink-0">
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  LIVE
-                </span>
               </Link>
             ) : (
               <button
@@ -329,9 +322,8 @@ export function Sidebar({
                   type="button"
                   onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
                   title={activeTenant?.name || "Seleccionar organización"}
-                  className={`w-full flex items-center rounded-[10px] bg-panel hover:bg-surface-container border border-line transition-colors text-left ${
-                    collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
-                  }`}
+                  className={`w-full flex items-center rounded-[10px] bg-panel hover:bg-surface-container border border-line transition-colors text-left ${collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
+                    }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Building2 className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
@@ -348,9 +340,8 @@ export function Sidebar({
 
                 {isOrgDropdownOpen && (
                   <div
-                    className={`absolute top-full mt-1.5 bg-panel border border-line rounded-xl shadow-lg p-1.5 z-50 ${
-                      collapsed ? "left-0 w-56" : "left-0 right-0"
-                    }`}
+                    className={`absolute top-full mt-1.5 bg-panel border border-line rounded-xl shadow-lg p-1.5 z-50 ${collapsed ? "left-0 w-56" : "left-0 right-0"
+                      }`}
                   >
                     <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-outline mb-1">
                       Organizaciones
@@ -366,11 +357,10 @@ export function Sidebar({
                               setActiveTenant(t);
                               setIsOrgDropdownOpen(false);
                             }}
-                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${
-                              isSelected
-                                ? "bg-surface-container-high text-on-surface font-medium"
-                                : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                            }`}
+                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition text-left ${isSelected
+                              ? "bg-surface-container-high text-on-surface font-medium"
+                              : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                              }`}
                           >
                             <span className="truncate">{t.name}</span>
                             <span className="text-[10px] capitalize text-outline ml-2 shrink-0">
@@ -421,32 +411,28 @@ export function Sidebar({
                         key={item.href}
                         href={item.href}
                         title={collapsed ? item.label : undefined}
-                        className={`flex items-center rounded-[10px] text-[13px] transition-colors ${
-                          collapsed
-                            ? "justify-center p-2"
-                            : "justify-between px-2.5 py-1.5"
-                        } ${
-                          active
+                        className={`flex items-center rounded-[10px] text-[13px] transition-colors ${collapsed
+                          ? "justify-center p-2"
+                          : "justify-between px-2.5 py-1.5"
+                          } ${active
                             ? "bg-active-nav text-active-nav-fg font-medium"
                             : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
-                            className={`w-4 h-4 shrink-0 ${
-                              active ? "text-active-nav-fg" : "text-outline"
-                            }`}
+                            className={`w-4 h-4 shrink-0 ${active ? "text-active-nav-fg" : "text-outline"
+                              }`}
                           />
                           {!collapsed && <span className="truncate">{item.label}</span>}
                         </div>
 
                         {!collapsed && item.badge && (
                           <span
-                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${
-                              active
-                                ? "bg-active-nav-fg/15 text-active-nav-fg"
-                                : "bg-surface-container text-on-surface-variant"
-                            }`}
+                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${active
+                              ? "bg-active-nav-fg/15 text-active-nav-fg"
+                              : "bg-surface-container text-on-surface-variant"
+                              }`}
                           >
                             {item.badge}
                           </span>
@@ -476,9 +462,8 @@ export function Sidebar({
 
           {/* Perfil compacto */}
           <div
-            className={`flex items-center ${
-              collapsed ? "justify-center" : "justify-between gap-2 px-1"
-            }`}
+            className={`flex items-center ${collapsed ? "justify-center" : "justify-between gap-2 px-1"
+              }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="size-8 rounded-full bg-surface-container border border-line flex items-center justify-center text-xs font-semibold text-on-surface shrink-0">
@@ -528,13 +513,12 @@ export function Sidebar({
                 onClick={togglePush}
                 type="button"
                 disabled={pushPermission === "denied"}
-                className={`flex items-center gap-1.5 transition-colors ${
-                  pushNotifEnabled
-                    ? "text-primary"
-                    : pushPermission === "denied"
+                className={`flex items-center gap-1.5 transition-colors ${pushNotifEnabled
+                  ? "text-primary"
+                  : pushPermission === "denied"
                     ? "opacity-40 cursor-not-allowed"
                     : "hover:text-on-surface"
-                }`}
+                  }`}
               >
                 {pushNotifEnabled ? (
                   <Bell className="w-3.5 h-3.5" />
@@ -622,27 +606,24 @@ export function Sidebar({
                             key={item.href}
                             href={item.href}
                             onClick={onCloseMobile}
-                            className={`flex items-center justify-between px-2.5 py-2 rounded-[10px] text-sm transition-colors ${
-                              active
-                                ? "bg-active-nav text-active-nav-fg font-medium"
-                                : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                            }`}
+                            className={`flex items-center justify-between px-2.5 py-2 rounded-[10px] text-sm transition-colors ${active
+                              ? "bg-active-nav text-active-nav-fg font-medium"
+                              : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                              }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <Icon
-                                className={`w-4 h-4 shrink-0 ${
-                                  active ? "text-active-nav-fg" : "text-outline"
-                                }`}
+                                className={`w-4 h-4 shrink-0 ${active ? "text-active-nav-fg" : "text-outline"
+                                  }`}
                               />
                               <span className="truncate">{item.label}</span>
                             </div>
                             {item.badge && (
                               <span
-                                className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${
-                                  active
-                                    ? "bg-active-nav-fg/15 text-active-nav-fg"
-                                    : "bg-surface-container text-on-surface-variant"
-                                }`}
+                                className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md shrink-0 ${active
+                                  ? "bg-active-nav-fg/15 text-active-nav-fg"
+                                  : "bg-surface-container text-on-surface-variant"
+                                  }`}
                               >
                                 {item.badge}
                               </span>
@@ -717,13 +698,12 @@ export function Sidebar({
                   onClick={togglePush}
                   type="button"
                   disabled={pushPermission === "denied"}
-                  className={`flex items-center gap-1.5 transition-colors ${
-                    pushNotifEnabled
-                      ? "text-primary"
-                      : pushPermission === "denied"
+                  className={`flex items-center gap-1.5 transition-colors ${pushNotifEnabled
+                    ? "text-primary"
+                    : pushPermission === "denied"
                       ? "opacity-40 cursor-not-allowed"
                       : "hover:text-on-surface"
-                  }`}
+                    }`}
                 >
                   {pushNotifEnabled ? (
                     <Bell className="w-3.5 h-3.5" />

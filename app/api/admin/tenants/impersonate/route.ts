@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { isSuperAdminUser } from "@/lib/tenant";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,13 +14,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Token inválido" }, { status: 401 });
     }
 
-    const user = userResult.user;
-    const isSuper =
-      user.user_metadata?.role === "superadmin" ||
-      user.email?.toLowerCase() === "admin@salesbot.crm" ||
-      (user.user_metadata?.permissions as string[])?.includes("*");
-
-    if (!isSuper) {
+    if (!isSuperAdminUser(userResult.user)) {
       return NextResponse.json({ success: false, error: "Acceso denegado" }, { status: 403 });
     }
 
