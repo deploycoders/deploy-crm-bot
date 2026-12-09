@@ -552,10 +552,6 @@ export function Sidebar({
                   className="flex items-center gap-2.5 min-w-0"
                 >
                   <WappyLogo variant="wordmark" className="h-5 w-auto shrink-0" />
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-[10px] font-medium text-primary shrink-0">
-                    <span className="size-1.5 rounded-full bg-primary" />
-                    LIVE
-                  </span>
                 </Link>
                 <button
                   type="button"

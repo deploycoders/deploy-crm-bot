@@ -262,9 +262,6 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between text-xs">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-panel border border-line">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-          <span className="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
-            Datos en vivo
-          </span>
         </div>
 
         <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
@@ -301,14 +298,12 @@ export default function DashboardPage() {
             type="button"
             onClick={() => setAutoSync(!autoSync)}
             aria-label="Toggle Auto-sync"
-            className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${
-              autoSync ? "bg-primary justify-end" : "bg-surface-container-highest justify-start"
-            }`}
+            className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${autoSync ? "bg-primary justify-end" : "bg-surface-container-highest justify-start"
+              }`}
           >
             <span
-              className={`w-4 h-4 rounded-full shadow-sm transform transition-transform ${
-                autoSync ? "bg-on-primary" : "bg-panel"
-              }`}
+              className={`w-4 h-4 rounded-full shadow-sm transform transition-transform ${autoSync ? "bg-on-primary" : "bg-panel"
+                }`}
             />
           </button>
         </div>
@@ -452,33 +447,30 @@ export default function DashboardPage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveFilter("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-              activeFilter === "all"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${activeFilter === "all"
+              ? "bg-primary text-on-primary shadow-sm"
+              : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
+              }`}
           >
             Todos ({totalConvs})
           </button>
 
           <button
             onClick={() => setActiveFilter("ai")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-              activeFilter === "ai"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${activeFilter === "ai"
+              ? "bg-primary text-on-primary shadow-sm"
+              : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
+              }`}
           >
             IA Activa ({aiCount})
           </button>
 
           <button
             onClick={() => setActiveFilter("waiting")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-              activeFilter === "waiting"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${activeFilter === "waiting"
+              ? "bg-primary text-on-primary shadow-sm"
+              : "bg-surface-container text-slate-300 border border-line hover:border-primary/30"
+              }`}
           >
             Pendientes ({waitingCount})
           </button>
@@ -499,15 +491,14 @@ export default function DashboardPage() {
               >
                 {/* Cuadrado Avatar con Iniciales */}
                 <div
-                  className={`size-10 rounded-xl bg-surface-container border border-line flex items-center justify-center text-xs font-black shrink-0 ${
-                    c.avatarColor === "primary"
-                      ? "text-primary border-primary/25"
-                      : c.avatarColor === "secondary"
+                  className={`size-10 rounded-xl bg-surface-container border border-line flex items-center justify-center text-xs font-black shrink-0 ${c.avatarColor === "primary"
+                    ? "text-primary border-primary/25"
+                    : c.avatarColor === "secondary"
                       ? "text-emerald-400 border-emerald-400/25"
                       : c.avatarColor === "tertiary"
-                      ? "text-amber-400 border-amber-400/25"
-                      : "text-slate-300"
-                  }`}
+                        ? "text-amber-400 border-amber-400/25"
+                        : "text-slate-300"
+                    }`}
                 >
                   {c.initials}
                 </div>
