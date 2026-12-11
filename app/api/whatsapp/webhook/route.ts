@@ -9,6 +9,10 @@ import {
   generateHandoffSummary,
 } from "@/lib/ai";
 import { sendWhatsAppMessage, downloadWhatsAppMedia } from "@/lib/whatsapp";
+import {
+  formatMetaErrorSummary,
+  resolveIncomingWhatsAppSender,
+} from "@/lib/whatsappSender";
 import { searchCatalog, formatCatalogForPrompt } from "@/lib/catalog";
 import { uploadWhatsAppMediaToStorage } from "@/lib/mediaStorage";
 import { getActiveBotConfig } from "@/lib/botConfig";
@@ -172,12 +176,59 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // Procesar confirmaciones de entrega y lectura (statuses)
+        // Procesar confirmaciones de entrega y lectura (statuses) y registrar fallos reales de Meta
         if (value.statuses && Array.isArray(value.statuses)) {
           for (const statusUpdate of value.statuses) {
-            console.log(
-              `📡 Estado WhatsApp: Mensaje ${statusUpdate.id} -> ${statusUpdate.status} (Destinatario: ${statusUpdate.recipient_id})`
-            );
+            if (statusUpdate.status === "failed") {
+              const errSummary = formatMetaErrorSummary(statusUpdate.errors?.[0] || statusUpdate.errors);
+              console.error(
+                `❌ Meta WhatsApp FALLÓ entrega: Mensaje ${statusUpdate.id} -> Destinatario ${statusUpdate.recipient_id} | ${errSummary}`
+              );
+              try {
+                const rawRec = String(statusUpdate.recipient_id || "").trim();
+                const digits = rawRec.replace(/\D/g, "");
+                const candidateKeys = [
+                  digits ? `+${digits}` : "",
+                  rawRec ? `bsuid:${rawRec}` : "",
+                  rawRec,
+                ].filter(Boolean);
+
+                if (candidateKeys.length > 0) {
+                  const { data: failedContact } = await supabase
+                    .from("contacts")
+                    .select("id")
+                    .eq("tenant_id", tenantId)
+                    .in("phone", candidateKeys)
+                    .maybeSingle();
+
+                  if (failedContact?.id) {
+                    const { data: failedConv } = await supabase
+                      .from("conversations")
+                      .select("id")
+                      .eq("tenant_id", tenantId)
+                      .eq("contact_id", failedContact.id)
+                      .order("last_message_at", { ascending: false })
+                      .limit(1)
+                      .maybeSingle();
+
+                    if (failedConv?.id) {
+                      await supabase.from("messages").insert({
+                        tenant_id: tenantId,
+                        conversation_id: failedConv.id,
+                        sender: "system",
+                        content: `Aviso de entrega WhatsApp: Meta no pudo entregar el mensaje (${errSummary}).`,
+                      });
+                    }
+                  }
+                }
+              } catch (statusErr) {
+                console.warn("No se pudo registrar aviso de fallo de entrega:", statusErr);
+              }
+            } else {
+              console.log(
+                `📡 Estado WhatsApp: Mensaje ${statusUpdate.id} -> ${statusUpdate.status} (Destinatario: ${statusUpdate.recipient_id})`
+              );
+            }
           }
         }
 
@@ -207,7 +258,16 @@ export async function POST(request: NextRequest) {
             }
           }
 
-          const fromPhone = `+${msg.from}`;
+          const resolvedSender = resolveIncomingWhatsAppSender(msg, contactProfile);
+          if (!resolvedSender) {
+            console.warn(
+              "⚠️ Mensaje de WhatsApp ignorado: remitente sin teléfono ni BSUID válido.",
+              JSON.stringify({ from: msg.from, from_user_id: msg.from_user_id, contactProfile })
+            );
+            continue;
+          }
+
+          const fromPhone = resolvedSender.contactKey;
           let messageText = "";
           let incomingMediaUrl: string | null = null;
           let incomingMediaType: "image" | "audio" | "document" | null = null;
@@ -695,18 +755,24 @@ export async function POST(request: NextRequest) {
             // 4. Enviar respuesta por WhatsApp con credenciales del tenant
             const waResult = await sendWhatsAppMessage(fromPhone, finalReplyText, { tenantId });
             if (!waResult.success) {
-              console.error("❌ Error enviando mensaje a WhatsApp:", JSON.stringify(waResult.error));
+              const errSummary = formatMetaErrorSummary(waResult.error);
+              console.error("❌ Error enviando mensaje a WhatsApp:", errSummary);
+              await supabase.from("messages").insert({
+                tenant_id: tenantId,
+                conversation_id: conversationId,
+                sender: "system",
+                content: `Error al entregar respuesta por WhatsApp (${errSummary}). Respuesta generada: ${finalReplyText}`,
+              });
             } else {
               console.log(`✅ Mensaje enviado a WhatsApp para ${fromPhone}`);
+              // 5. Guardar respuesta del bot en Supabase solo si Meta aceptó el envío
+              await supabase.from("messages").insert({
+                tenant_id: tenantId,
+                conversation_id: conversationId,
+                sender: "bot",
+                content: finalReplyText,
+              });
             }
-
-            // 5. Guardar respuesta del bot en Supabase
-            await supabase.from("messages").insert({
-              tenant_id: tenantId,
-              conversation_id: conversationId,
-              sender: "bot",
-              content: finalReplyText,
-            });
 
             // 5.5 Etiquetado automático para el tablero Kanban (contact_tags)
             if (contactId) {

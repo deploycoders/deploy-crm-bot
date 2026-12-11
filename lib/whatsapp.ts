@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { buildWhatsAppRecipientPayload } from "@/lib/whatsappSender";
 
 export interface TenantWhatsAppConfig {
   channelId?: string;
@@ -126,7 +127,11 @@ export async function sendWhatsAppMessage(
   }
 
   const { phoneNumberId, accessToken } = creds;
-  const formattedPhone = toPhone.replace(/\D/g, "").trim();
+  const recipientPayload = buildWhatsAppRecipientPayload(toPhone);
+  if (!recipientPayload) {
+    console.error("Destinatario de WhatsApp inválido:", toPhone);
+    return { success: false, error: `Destinatario de WhatsApp inválido (${toPhone})` };
+  }
 
   try {
     const response = await fetch(`https://graph.facebook.com/v22.0/${phoneNumberId}/messages`, {
@@ -138,7 +143,7 @@ export async function sendWhatsAppMessage(
       body: JSON.stringify({
         messaging_product: "whatsapp",
         recipient_type: "individual",
-        to: formattedPhone,
+        ...recipientPayload,
         type: "text",
         text: {
           preview_url: false,
@@ -188,7 +193,10 @@ export async function sendWhatsAppImage(
   }
 
   const { phoneNumberId, accessToken } = creds;
-  const formattedPhone = toPhone.replace(/\D/g, "").trim();
+  const recipientPayload = buildWhatsAppRecipientPayload(toPhone);
+  if (!recipientPayload) {
+    return { success: false, error: `Destinatario de WhatsApp inválido (${toPhone})` };
+  }
 
   try {
     const response = await fetch(`https://graph.facebook.com/v22.0/${phoneNumberId}/messages`, {
@@ -200,7 +208,7 @@ export async function sendWhatsAppImage(
       body: JSON.stringify({
         messaging_product: "whatsapp",
         recipient_type: "individual",
-        to: formattedPhone,
+        ...recipientPayload,
         type: "image",
         image: {
           link: imageUrl,
@@ -242,7 +250,10 @@ export async function sendWhatsAppDocument(
   }
 
   const { phoneNumberId, accessToken } = creds;
-  const formattedPhone = toPhone.replace(/\D/g, "").trim();
+  const recipientPayload = buildWhatsAppRecipientPayload(toPhone);
+  if (!recipientPayload) {
+    return { success: false, error: `Destinatario de WhatsApp inválido (${toPhone})` };
+  }
 
   try {
     const response = await fetch(`https://graph.facebook.com/v22.0/${phoneNumberId}/messages`, {
@@ -254,7 +265,7 @@ export async function sendWhatsAppDocument(
       body: JSON.stringify({
         messaging_product: "whatsapp",
         recipient_type: "individual",
-        to: formattedPhone,
+        ...recipientPayload,
         type: "document",
         document: {
           link: documentUrl,
@@ -376,13 +387,16 @@ export async function sendWhatsAppTemplate(
   }
 
   const { phoneNumberId, accessToken } = creds;
-  const formattedPhone = toPhone.replace(/\D/g, "").trim();
+  const recipientPayload = buildWhatsAppRecipientPayload(toPhone);
+  if (!recipientPayload) {
+    return { success: false, error: `Destinatario de WhatsApp inválido (${toPhone})` };
+  }
 
   try {
     const payload: any = {
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to: formattedPhone,
+      ...recipientPayload,
       type: "template",
       template: {
         name: templateName,
