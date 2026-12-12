@@ -280,6 +280,41 @@ export default function ChatPage() {
   const [mediaFilename, setMediaFilename] = useState("");
   const [mediaCaption, setMediaCaption] = useState("");
   const [sendingMedia, setSendingMedia] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadMediaError, setUploadMediaError] = useState<string | null>(null);
+
+  const handleUploadMediaFile = async (file: File | null) => {
+    if (!file || !activeTenant?.id) return;
+    setUploadingMedia(true);
+    setUploadMediaError(null);
+    try {
+      const baseHeaders = (await tenantRequestHeaders(activeTenant.id)) as Record<string, string>;
+      const uploadHeaders: Record<string, string> = {};
+      if (baseHeaders.Authorization) uploadHeaders.Authorization = baseHeaders.Authorization;
+      if (baseHeaders["X-Tenant-Id"]) uploadHeaders["X-Tenant-Id"] = baseHeaders["X-Tenant-Id"];
+
+      const fd = new FormData();
+      fd.append("file", file);
+
+      const res = await fetch("/api/chat/upload", {
+        method: "POST",
+        headers: uploadHeaders,
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setUploadMediaError(data.error || "No se pudo subir el archivo.");
+      } else {
+        setMediaUrl(data.url);
+        setMediaType(data.mediaType || "image");
+        if (data.filename) setMediaFilename(data.filename);
+      }
+    } catch {
+      setUploadMediaError("Error de conexión al subir el archivo.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
 
   // Control de scroll y visibilidad de botones
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -1667,7 +1702,40 @@ export default function ChatPage() {
                           </button>
                         </div>
 
-                        {/* URL del archivo */}
+                        {/* Subir archivo directo desde el dispositivo */}
+                        <div className="space-y-1.5">
+                          <label className="text-on-surface-variant font-medium block">
+                            Subir desde tu dispositivo (máx. 10 MB)
+                          </label>
+                          <label className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-background hover:border-primary/50 px-3 py-3.5 text-center cursor-pointer transition-colors">
+                            <span className="text-xs font-medium text-on-surface">
+                              {uploadingMedia
+                                ? "Subiendo archivo..."
+                                : mediaUrl && mediaFilename
+                                ? `Listo: ${mediaFilename}`
+                                : "Haz clic para seleccionar imagen (JPG/PNG/WEBP) o PDF"}
+                            </span>
+                            <span className="text-[11px] text-outline">
+                              Se cargará automáticamente para enviarlo por WhatsApp
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,application/pdf"
+                              disabled={uploadingMedia}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0] || null;
+                                handleUploadMediaFile(f);
+                                e.target.value = "";
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                          {uploadMediaError && (
+                            <p className="text-[11px] text-error">{uploadMediaError}</p>
+                          )}
+                        </div>
+
+                        {/* URL del archivo (rellenada automáticamente o pegada manualmente) */}
                         <div className="space-y-1">
                           <label className="text-slate-300 font-medium">URL pública del archivo</label>
                           <input
