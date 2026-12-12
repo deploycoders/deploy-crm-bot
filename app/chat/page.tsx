@@ -345,9 +345,28 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  // Cargar respuestas rápidas aisladas por tenant
+  // Cargar respuestas rápidas desde PostgreSQL (con fallback local)
   useEffect(() => {
     setQuickReplies(getQuickReplies(activeTenant?.id));
+    if (!activeTenant?.id) return;
+
+    let mounted = true;
+    (async () => {
+      try {
+        const headers = await tenantRequestHeaders(activeTenant.id);
+        const res = await fetch("/api/quick-replies", { headers, cache: "no-store" });
+        const data = await res.json();
+        if (mounted && res.ok && data.success && Array.isArray(data.replies) && data.replies.length > 0) {
+          setQuickReplies(data.replies);
+        }
+      } catch {
+        // Fallback local ya cargado
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
   }, [activeTenant?.id]);
 
   // Comprobar si la conversación está fuera de la ventana de 24 horas de Meta (según último mensaje del cliente)
@@ -406,7 +425,7 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
 
-  // Cargar notas, tags y asignaciones aisladas por tenant
+  // Cargar notas desde PostgreSQL + tags y asignaciones aisladas por tenant
   useEffect(() => {
     if (!activeTenant?.id) {
       setAdvisorNotes({});
@@ -422,6 +441,24 @@ export default function ChatPage() {
     }
     setLeadTagsMap(getAllTagsMap(activeTenant.id));
     setAssignmentsMap(getAllAssignmentsMap(activeTenant.id));
+
+    let mounted = true;
+    (async () => {
+      try {
+        const headers = await tenantRequestHeaders(activeTenant.id);
+        const res = await fetch("/api/contacts/notes", { headers, cache: "no-store" });
+        const data = await res.json();
+        if (mounted && res.ok && data.success && data.notes) {
+          setAdvisorNotes((prev) => ({ ...prev, ...data.notes }));
+        }
+      } catch {
+        // Fallback local ya cargado
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
   }, [activeTenant?.id]);
 
   // Sincronizar etiquetas desde Supabase (incluye las asignadas automáticamente por el bot)
@@ -459,6 +496,23 @@ export default function ChatPage() {
     assignLeadAgent(contactId, agentId, activeTenant?.id);
     setAssignmentsMap((prev) => ({ ...prev, [contactId]: agentId }));
     setShowAgentPicker(false);
+
+    // Si es un UUID real de miembro de Supabase (o unassigned), persistir en conversations.assigned_user_id
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (activeTenant?.id && activeConversation?.id && (agentId === "unassigned" || uuidRegex.test(agentId))) {
+      tenantRequestHeaders(activeTenant.id)
+        .then((headers) =>
+          fetch("/api/conversations/assign", {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({
+              conversationId: activeConversation.id,
+              assignedUserId: agentId === "unassigned" ? null : agentId,
+            }),
+          })
+        )
+        .catch(() => {});
+    }
   };
 
   const handleSaveNote = (contactId: string, text: string) => {
@@ -470,6 +524,17 @@ export default function ChatPage() {
     } catch {
       // Ignorar
     }
+
+    // Persistir en PostgreSQL (multi-dispositivo)
+    tenantRequestHeaders(activeTenant.id)
+      .then((headers) =>
+        fetch("/api/contacts/notes", {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({ contactId, content: text }),
+        })
+      )
+      .catch(() => {});
   };
 
   // Escuchar selección rápida de chat desde notificaciones globales
