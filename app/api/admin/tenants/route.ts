@@ -86,6 +86,11 @@ export async function GET(request: NextRequest) {
           name: t.name,
           isActive: t.is_active,
           createdAt: t.created_at,
+          planTier: (t as any).plan_tier || "starter",
+          subscriptionEndsAt: (t as any).subscription_ends_at || null,
+          monthlyAiLimit: typeof (t as any).monthly_ai_limit === "number" ? (t as any).monthly_ai_limit : 1500,
+          monthlyAiUsed: typeof (t as any).monthly_ai_used === "number" ? (t as any).monthly_ai_used : 0,
+          aiQuotaResetAt: (t as any).ai_quota_reset_at || null,
           memberCount: memberCount || 0,
           conversationCount: convCount || 0,
           owner: {
@@ -259,7 +264,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { tenantId, isActive, name } = body;
+    const { tenantId, isActive, name, planTier, subscriptionEndsAt, monthlyAiLimit, resetAiUsage } = body;
 
     if (!tenantId) {
       return NextResponse.json({ success: false, error: "tenantId es obligatorio" }, { status: 400 });
@@ -271,6 +276,18 @@ export async function PATCH(request: NextRequest) {
     };
     if (typeof isActive === "boolean") updates.is_active = isActive;
     if (name && typeof name === "string") updates.name = name.trim();
+    if (planTier && ["starter", "pro", "enterprise"].includes(planTier)) {
+      updates.plan_tier = planTier;
+    }
+    if (subscriptionEndsAt !== undefined) {
+      updates.subscription_ends_at = subscriptionEndsAt || null;
+    }
+    if (typeof monthlyAiLimit === "number" && monthlyAiLimit >= 0) {
+      updates.monthly_ai_limit = Math.floor(monthlyAiLimit);
+    }
+    if (resetAiUsage === true) {
+      updates.monthly_ai_used = 0;
+    }
 
     const { data: updated, error } = await admin
       .from("tenants")

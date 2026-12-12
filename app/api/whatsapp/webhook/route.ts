@@ -13,6 +13,10 @@ import {
   formatMetaErrorSummary,
   resolveIncomingWhatsAppSender,
 } from "@/lib/whatsappSender";
+import {
+  evaluateTenantAiQuota,
+  getNextMonthlyResetIso,
+} from "@/lib/planQuota";
 import { searchCatalog, formatCatalogForPrompt } from "@/lib/catalog";
 import { uploadWhatsAppMediaToStorage } from "@/lib/mediaStorage";
 import { getActiveBotConfig } from "@/lib/botConfig";
@@ -567,6 +571,36 @@ export async function POST(request: NextRequest) {
               continue;
             }
 
+            // Verificar cuota mensual de respuestas IA del tenant (nunca bloquea atención humana)
+            let quotaEval: ReturnType<typeof evaluateTenantAiQuota> | null = null;
+            try {
+              const { data: quotaRow, error: quotaErr } = await supabase
+                .from("tenants")
+                .select("monthly_ai_limit, monthly_ai_used, ai_quota_reset_at")
+                .eq("id", tenantId)
+                .maybeSingle();
+
+              if (!quotaErr && quotaRow) {
+                quotaEval = evaluateTenantAiQuota({
+                  monthlyAiLimit: (quotaRow as any).monthly_ai_limit,
+                  monthlyAiUsed: (quotaRow as any).monthly_ai_used,
+                  aiQuotaResetAt: (quotaRow as any).ai_quota_reset_at,
+                });
+                if (!quotaEval.allowed) {
+                  console.warn(`⚠️ ${quotaEval.reason} (tenant=${tenantId}). IA pausada; asesores humanos siguen activos.`);
+                  await supabase.from("messages").insert({
+                    tenant_id: tenantId,
+                    conversation_id: conversationId,
+                    sender: "system",
+                    content: `Cuota mensual de respuestas automáticas alcanzada (${quotaEval.effectiveUsed}/${quotaEval.limit}). Un asesor humano puede continuar atendiendo este chat.`,
+                  });
+                  continue;
+                }
+              }
+            } catch {
+              // Compatibilidad antes de aplicar la migración 07
+            }
+
             // 1. Obtener los 20 mensajes MÁS RECIENTES en orden cronológico para la memoria de la IA
             const { data: rawHistoryMsgs } = await supabase
               .from("messages")
@@ -772,6 +806,20 @@ export async function POST(request: NextRequest) {
                 sender: "bot",
                 content: finalReplyText,
               });
+
+              // Actualizar contador mensual de cuota IA del tenant
+              if (quotaEval) {
+                const nextUsed = quotaEval.effectiveUsed + 1;
+                const quotaUpdate: Record<string, any> = { monthly_ai_used: nextUsed };
+                if (quotaEval.needsMonthlyReset) {
+                  quotaUpdate.ai_quota_reset_at = getNextMonthlyResetIso();
+                }
+                supabase
+                  .from("tenants")
+                  .update(quotaUpdate)
+                  .eq("id", tenantId)
+                  .then(() => {});
+              }
             }
 
             // 5.5 Etiquetado automático para el tablero Kanban (contact_tags)

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { tenantRequestHeaders } from "@/lib/tenantClient";
+import { PLAN_DEFAULTS, PlanTier, getSubscriptionBadge } from "@/lib/planQuota";
 
 interface EnrichedTenant {
   id: string;
@@ -29,6 +30,10 @@ interface EnrichedTenant {
   name: string;
   isActive: boolean;
   createdAt: string;
+  planTier: PlanTier;
+  subscriptionEndsAt: string | null;
+  monthlyAiLimit: number;
+  monthlyAiUsed: number;
   memberCount: number;
   conversationCount: number;
   owner: {
@@ -69,6 +74,45 @@ export default function TenantsMasterPage() {
   const [formInitialPassword, setFormInitialPassword] = useState("");
   const [formPhoneId, setFormPhoneId] = useState("");
   const [formAccessToken, setFormAccessToken] = useState("");
+
+  // Modal de Plan y Cuota SaaS
+  const [planModalTenant, setPlanModalTenant] = useState<EnrichedTenant | null>(null);
+  const [editPlanTier, setEditPlanTier] = useState<PlanTier>("starter");
+  const [editAiLimit, setEditAiLimit] = useState("1500");
+  const [editSubDate, setEditSubDate] = useState("");
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  const openPlanModal = (t: EnrichedTenant) => {
+    setPlanModalTenant(t);
+    setEditPlanTier(t.planTier || "starter");
+    setEditAiLimit(String(t.monthlyAiLimit ?? 1500));
+    setEditSubDate(t.subscriptionEndsAt ? t.subscriptionEndsAt.slice(0, 10) : "");
+  };
+
+  const handleSavePlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planModalTenant) return;
+    setSavingPlan(true);
+    try {
+      const headers = await tenantRequestHeaders();
+      const res = await fetch("/api/admin/tenants", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          tenantId: planModalTenant.id,
+          planTier: editPlanTier,
+          monthlyAiLimit: Math.max(0, parseInt(editAiLimit, 10) || 0),
+          subscriptionEndsAt: editSubDate ? new Date(`${editSubDate}T23:59:59Z`).toISOString() : null,
+        }),
+      });
+      if (res.ok) {
+        setPlanModalTenant(null);
+        await fetchTenants();
+      }
+    } finally {
+      setSavingPlan(false);
+    }
+  };
 
   const fetchTenants = async () => {
     setLoading(true);
@@ -378,6 +422,7 @@ export default function TenantsMasterPage() {
                 <th className="py-3 px-4">Empresa / Tenant</th>
                 <th className="py-3 px-4">Dueño (Owner)</th>
                 <th className="py-3 px-4">Canal WhatsApp</th>
+                <th className="py-3 px-4">Plan y Cuota IA</th>
                 <th className="py-3 px-4 text-center">Equipo</th>
                 <th className="py-3 px-4 text-center">Chats</th>
                 <th className="py-3 px-4">Estado</th>
@@ -387,14 +432,14 @@ export default function TenantsMasterPage() {
             <tbody className="divide-y divide-line/60">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     <RefreshCw className="size-6 animate-spin mx-auto mb-2 text-primary" />
                     <span>Cargando organizaciones de la plataforma...</span>
                   </td>
                 </tr>
               ) : filteredTenants.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     <Building2 className="size-8 mx-auto mb-2 text-slate-600" />
                     <p className="font-semibold text-white">No se encontraron organizaciones</p>
                     <p className="text-xs text-slate-500 mt-1">
@@ -445,6 +490,53 @@ export default function TenantsMasterPage() {
                         ) : (
                           <span className="text-[11px] text-slate-500 italic">Sin canal configurado</span>
                         )}
+                      </td>
+
+                      {/* Plan, Cuota IA y Vencimiento */}
+                      <td className="py-3.5 px-4">
+                        {(() => {
+                          const sub = getSubscriptionBadge(t.subscriptionEndsAt);
+                          const pct =
+                            t.monthlyAiLimit > 0
+                              ? Math.min(100, Math.round((t.monthlyAiUsed / t.monthlyAiLimit) * 100))
+                              : 100;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => openPlanModal(t)}
+                              className="text-left group space-y-1 min-w-[140px]"
+                              title="Editar plan, cuota IA y fecha de vencimiento"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-semibold uppercase tracking-wide text-on-surface group-hover:text-primary transition-colors">
+                                  {PLAN_DEFAULTS[t.planTier]?.label || "Starter"}
+                                </span>
+                                <span
+                                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
+                                    sub.status === "expired"
+                                      ? "bg-error/15 text-error"
+                                      : sub.status === "expiring"
+                                      ? "bg-amber-500/15 text-amber-500"
+                                      : "bg-surface-container text-on-surface-variant"
+                                  }`}
+                                >
+                                  {sub.label}
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    pct >= 90 ? "bg-error" : "bg-primary"
+                                  }`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <p className="text-[10px] text-outline font-mono">
+                                {t.monthlyAiUsed} / {t.monthlyAiLimit} IA mes
+                              </p>
+                            </button>
+                          );
+                        })()}
                       </td>
 
                       {/* Miembros */}
@@ -669,6 +761,88 @@ export default function TenantsMasterPage() {
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-signal text-ink hover:bg-emerald-300 transition disabled:opacity-40 cursor-pointer shadow-glow"
                 >
                   {creating ? "Registrando..." : "Crear Organización"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Editar Plan y Cuota SaaS */}
+      {planModalTenant && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-xl border border-line bg-panel p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-on-surface">Plan y cuota mensual</h3>
+                <p className="text-xs text-on-surface-variant">{planModalTenant.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlanModalTenant(null)}
+                aria-label="Cerrar"
+                className="size-8 rounded-lg border border-line bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePlan} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-on-surface-variant block">Plan</label>
+                <select
+                  value={editPlanTier}
+                  onChange={(e) => {
+                    const tier = e.target.value as PlanTier;
+                    setEditPlanTier(tier);
+                    setEditAiLimit(String(PLAN_DEFAULTS[tier].defaultAiLimit));
+                  }}
+                  className="w-full h-9 rounded-[10px] border border-line bg-background px-3 text-xs text-on-surface outline-none focus:border-primary"
+                >
+                  <option value="starter">Starter (1,500 respuestas IA/mes)</option>
+                  <option value="pro">Pro (5,000 respuestas IA/mes)</option>
+                  <option value="enterprise">Enterprise (20,000 respuestas IA/mes)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-on-surface-variant block">
+                  Límite mensual de respuestas IA
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editAiLimit}
+                  onChange={(e) => setEditAiLimit(e.target.value)}
+                  className="w-full h-9 rounded-[10px] border border-line bg-background px-3 text-xs text-on-surface outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-on-surface-variant block">
+                  Fecha de vencimiento de suscripción (opcional)
+                </label>
+                <input
+                  type="date"
+                  value={editSubDate}
+                  onChange={(e) => setEditSubDate(e.target.value)}
+                  className="w-full h-9 rounded-[10px] border border-line bg-background px-3 text-xs text-on-surface outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPlanModalTenant(null)}
+                  className="h-9 px-3.5 rounded-[10px] border border-line text-xs text-on-surface-variant hover:text-on-surface"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPlan}
+                  className="h-9 px-4 rounded-[10px] bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold disabled:opacity-50"
+                >
+                  {savingPlan ? "Guardando..." : "Guardar plan"}
                 </button>
               </div>
             </form>
